@@ -248,7 +248,7 @@ class AIMentionChat(commands.Cog):
         )
 
         # --- bot-to-bot：只在對方機器人訊息包含 @微國機器人5 或標記我時回覆一次 ---
-        if message.author.bot:
+        if message.author.bot or message.content.startswith(('/', '!', '.')):
             triggered = mentioned_me or (BOT_DISPLAY_NAME in content)
             if not triggered:
                 return

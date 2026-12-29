@@ -1,161 +1,59 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>微國伺服器防禦系統 — 安全控制台</title>
-  <style>
-    :root { --bg:#0d1017; --side:#131722; --card:#181d2a; --blue:#3b82f6; --text:#f1f5f9; --muted:#94a3b8; --border:#262e40; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:'Noto Sans TC',sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
-    aside { width:230px; background:var(--side); border-right:1px solid var(--border); padding:20px 14px; flex-shrink:0; }
-    .brand { font-size:18px; font-weight:900; color:#60a5fa; margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid var(--border); }
-    .nav-btn { display:block; width:100%; text-align:left; background:none; border:none; color:var(--muted); padding:10px 12px; border-radius:8px; cursor:pointer; font-size:14px; margin-bottom:5px; text-decoration:none; }
-    .nav-btn.active, .nav-btn:hover { background:#1e2638; color:#fff; font-weight:bold; }
-    main { flex:1; padding:24px 30px; max-width:1020px; }
-    .topbar { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:flex-end; background:var(--card); border:1px solid var(--border); padding:16px; border-radius:10px; margin-bottom:20px; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
-    .card h3 { margin:0 0 12px; font-size:16px; color:#93c5fd; border-bottom:1px solid var(--border); padding-bottom:8px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
-    label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
-    input, select { width:100%; background:#0d1017; border:1px solid var(--border); color:#fff; padding:8px 10px; border-radius:6px; font-size:13px; }
-    .btn { background:var(--blue); color:#fff; border:none; padding:9px 16px; border-radius:6px; cursor:pointer; font-weight:bold; font-size:13px; }
-    .log-row { font-family:monospace; font-size:13px; padding:9px 10px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; }
-    @media(max-width:768px){ body{flex-direction:column;} aside{width:auto;border-right:none;border-bottom:1px solid var(--border);} }
-  </style>
-</head>
-<body>
-  <aside>
-    <div class="brand">[ SHIELD ] 微國防禦系統</div>
-    <button class="nav-btn active" onclick="tab('rules',this)">防禦規則設定</button>
-    <button class="nav-btn" onclick="tab('logs',this)">伺服器獨立日誌</button>
-    <button class="nav-btn" onclick="tab('whitelist',this)">白名單管理</button>
-    <a href="index.html" class="nav-btn" style="color:#fbbf24;margin-top:20px;">&larr; 返回微國家族官網</a>
-  </aside>
-  <main>
-    <div class="topbar">
-      <div style="flex:1;min-width:200px;"><label>目前管理的伺服器 ID（各伺服器資料獨立隔離）</label><input id="guildId" value="" placeholder="請輸入伺服器 ID" onchange="loadGuild()"></div>
-      <div style="flex:1;min-width:200px;"><label>專屬防禦日誌頻道 ID</label><input id="logChId" value="" placeholder="請輸入日誌頻道 ID"></div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn" style="background:#334155;" onclick="resetZero()">全部清零</button>
-        <button class="btn" onclick="saveGuild()">儲存設定</button>
-      </div>
-    </div>
-
-    <div id="sec-rules">
-      <div class="card">
-        <h3>通用設定與防禦模式</h3>
-        <div class="grid">
-          <div><label>防禦模式</label><select id="mode"><option value="full">完全啟用（白名單豁免）</option><option value="owner">僅擁有者免疫</option><option value="off">停用防護</option></select></div>
-          <div><label>加入機器人防禦</label><select id="botGuard"><option value="off">不處置（初始預設）</option><option value="kick">踢出未驗證機器人</option><option value="ban">封鎖未驗證機器人</option></select></div>
-          <div><label>新帳號最低創建天數（0=不限）</label><input type="number" id="minDays" value="0"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>使用者 - 提及所有人 / 身分組（@everyone / @here）</h3>
-        <div class="grid">
-          <div><label>處置操作</label><select id="actPing"><option value="ban">封鎖成員</option><option value="kick">踢出成員</option><option value="mute1d">禁言 1 天</option><option value="mute7d">禁言 7 天</option><option value="warn">僅警告</option><option value="off">停用</option></select></div>
-          <div><label>允許次數（0=停用）</label><input type="number" id="pingMax" value="0"></div>
-          <div><label>時間範圍（秒）</label><input type="number" id="pingSec" value="0"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>使用者 - 訊息洗版與轟炸</h3>
-        <div class="grid">
-          <div><label>處置操作</label><select id="actSpam"><option value="ban">封鎖成員</option><option value="kick">踢出成員</option><option value="mute1d">禁言 1 天</option><option value="warn">僅警告</option><option value="off">停用</option></select></div>
-          <div><label>重複訊息上限（次數）</label><input type="number" id="spamMax" value="0"></div>
-          <div><label>時間範圍（秒）</label><input type="number" id="spamSec" value="0"></div>
-          <div><label>總字數門檻（0=不限）</label><input type="number" id="charMax" value="0"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>管理員 - 防炸群（刪頻道 / 踢人 / 封鎖）</h3>
-        <div class="grid">
-          <div><label>處置操作</label><select id="actNuke"><option value="ban">封鎖執行者</option><option value="kick">踢出執行者</option><option value="warn">僅警告</option><option value="off">停用</option></select></div>
-          <div><label>刪除頻道上限（次數）</label><input type="number" id="delCh" value="0"></div>
-          <div><label>踢出/封鎖上限（次數）</label><input type="number" id="kickMax" value="0"></div>
-          <div><label>時間範圍（秒）</label><input type="number" id="nukeSec" value="0"></div>
-        </div>
-      </div>
-    </div>
-
-    <div id="sec-logs" style="display:none;">
-      <div class="card">
-        <h3>本伺服器專屬防禦日誌（即時同步）</h3>
-        <div id="logBox"></div>
-      </div>
-    </div>
-
-    <div id="sec-whitelist" style="display:none;">
-      <div class="card">
-        <h3>白名單管理（初始為空，僅套用於本伺服器）</h3>
-        <div style="display:flex;gap:8px;margin-bottom:12px;">
-          <input id="wlInput" placeholder="輸入使用者或身分組 ID...">
-          <button class="btn" onclick="addWl()">新增</button>
-        </div>
-        <div id="wlList"></div>
-      </div>
-    </div>
-  </main>
-
-  <script>
-    let wl = [];
-    window._srvLogs = [];
-    function tab(name, btn){
-      ["rules","logs","whitelist"].forEach(s => document.getElementById("sec-"+s).style.display = s===name?"block":"none");
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-      if(btn) btn.classList.add("active");
-      if(name==="logs") loadGuild();
-      if(name==="whitelist") renderWl();
-    }
-    function collect(){
-      return {
-        guildId: guildId.value.trim(), logChannelId: logChId.value.trim(), mode: mode.value, botGuard: botGuard.value,
-        minDays: +minDays.value, actPing: actPing.value, pingMax: +pingMax.value, pingSec: +pingSec.value,
-        actSpam: actSpam.value, spamMax: +spamMax.value, spamSec: +spamSec.value, charMax: +charMax.value,
-        actNuke: actNuke.value, delCh: +delCh.value, kickMax: +kickMax.value, nukeSec: +nukeSec.value, whitelist: wl
-      };
-    }
-    function resetZero(){
-      minDays.value=0; pingMax.value=0; pingSec.value=0; spamMax.value=0; spamSec.value=0; charMax.value=0; delCh.value=0; kickMax.value=0; nukeSec.value=0; wl=[]; renderWl();
-    }
-    function saveGuild(){
-      const d = collect();
-      if(!d.guildId) return alert("請先輸入伺服器 ID！");
-      fetch("/api/guild/" + d.guildId, { method:"POST", body:JSON.stringify(d) })
-        .then(r=>r.json()).then(()=>{ alert("已儲存伺服器 " + d.guildId + " 的設定！"); loadGuild(); });
-    }
-    function loadGuild(){
-      const gid = guildId.value.trim();
-      if(!gid) return;
-      fetch("/api/guild/" + gid).then(r=>r.json()).then(res => {
-        window._srvLogs = res.logs || [];
-        renderLogs();
-        if(!res.config){ resetZero(); return; }
-        const d = res.config;
-        logChId.value = d.logChannelId || ""; mode.value = d.mode || "full"; botGuard.value = d.botGuard || "off";
-        minDays.value = d.minDays ?? 0; actPing.value = d.actPing || "ban"; pingMax.value = d.pingMax ?? 0; pingSec.value = d.pingSec ?? 0;
-        actSpam.value = d.actSpam || "ban"; spamMax.value = d.spamMax ?? 0; spamSec.value = d.spamSec ?? 0; charMax.value = d.charMax ?? 0;
-        actNuke.value = d.actNuke || "ban"; delCh.value = d.delCh ?? 0; kickMax.value = d.kickMax ?? 0; nukeSec.value = d.nukeSec ?? 0;
-        wl = d.whitelist || []; renderWl();
-      });
-    }
-    function renderLogs(){
-      const arr = window._srvLogs || [];
-      document.getElementById("logBox").innerHTML = arr.length
-        ? arr.map(x=>`<div class="log-row"><span>${x}</span></div>`).join("")
-        : `<div class="log-row" style="color:var(--muted);">伺服器 ${guildId.value || "(未填寫)"} 目前尚無異常觸發或變更紀錄。</div>`;
-    }
-    function addWl(){ if(wlInput.value.trim()){ wl.push(wlInput.value.trim()); wlInput.value=""; renderWl(); } }
-    function renderWl(){
-      document.getElementById("wlList").innerHTML = wl.length
-        ? wl.map((id,i)=>`<div class="log-row"><span>${id}</span><button class="btn" style="background:#ef4444;padding:3px 9px;" onclick="wl.splice(${i},1);renderWl()">移除</button></div>`).join("")
-        : `<div class="log-row" style="color:var(--muted);">目前白名單為空</div>`;
-    }
-    renderWl(); renderLogs();
-  </script>
-</body>
-</html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>微國伺服器防禦系統</title><style>
+:root{--bg:#0d1017;--side:#131722;--card:#181d2a;--blue:#3b82f6;--text:#f1f5f9;--muted:#94a3b8;--border:#262e40}
+*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+aside{width:220px;background:var(--side);border-right:1px solid var(--border);padding:18px 12px;flex-shrink:0}
+.nav{display:block;width:100%;text-align:left;background:none;border:none;color:var(--muted);padding:10px;border-radius:6px;cursor:pointer;font-size:14px;margin-bottom:4px;text-decoration:none}
+.nav.act,.nav:hover{background:#1e2638;color:#fff;font-weight:bold}
+main{flex:1;padding:22px;max-width:980px}.top,.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:14px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}input,select{width:100%;background:#0d1017;border:1px solid var(--border);color:#fff;padding:8px;border-radius:6px}
+.btn{background:var(--blue);color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold}
+.row{font-family:monospace;font-size:13px;padding:8px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between}
+@media(max-width:768px){body{flex-direction:column}aside{width:auto}}
+</style></head><body>
+<aside><div style="font-weight:900;color:#60a5fa;margin-bottom:16px;">[ SHIELD ] 微國防禦</div>
+<button class="nav act" onclick="tab('r',this)">防禦規則設定</button>
+<button class="nav" onclick="tab('l',this)">伺服器獨立日誌</button>
+<button class="nav" onclick="tab('w',this)">白名單管理</button>
+<a href="index.html" class="nav" style="color:#fbbf24;margin-top:16px;">&larr; 返回官網</a></aside>
+<main><div class="top">
+<div style="flex:1"><label>伺服器 ID</label><input id="gid" placeholder="請輸入伺服器 ID" onchange="load()"></div>
+<div style="flex:1"><label>防禦日誌頻道 ID</label><input id="lcid" placeholder="請輸入日誌頻道 ID"></div>
+<div><button class="btn" style="background:#334155" onclick="zero()">全部清零</button> <button class="btn" onclick="save()">儲存設定</button></div>
+</div>
+<div id="sec-r">
+<div class="card"><h3>通用與加入機器人防禦</h3><div class="grid">
+<div><label>防禦模式</label><select id="mode"><option value="full">完全啟用</option><option value="owner">僅擁有者免疫</option><option value="off">停用</option></select></div>
+<div><label>加入機器人</label><select id="botG"><option value="off">不處置</option><option value="kick">踢出機器人</option><option value="ban">封鎖機器人</option></select></div>
+<div><label>新帳號最低天數(0=不限)</label><input type="number" id="minD" value="0"></div></div></div>
+<div class="card"><h3>使用者 - 提及所有人 (@everyone/@here)</h3><div class="grid">
+<div><label>處置操作</label><select id="actP"><option value="ban">封鎖成員</option><option value="kick">踢出成員</option><option value="mute1d">禁言 1 天</option><option value="mute7d">禁言 7 天</option><option value="warn">僅警告</option><option value="off">停用</option></select></div>
+<div><label>允許次數(0=停用)</label><input type="number" id="pMax" value="0"></div>
+<div><label>時間範圍(秒)</label><input type="number" id="pSec" value="0"></div></div></div>
+<div class="card"><h3>使用者 - 訊息洗版與轟炸</h3><div class="grid">
+<div><label>處置操作</label><select id="actS"><option value="ban">封鎖成員</option><option value="kick">踢出成員</option><option value="mute1d">禁言 1 天</option><option value="warn">僅警告</option><option value="off">停用</option></select></div>
+<div><label>重複訊息上限(次數)</label><input type="number" id="sMax" value="0"></div>
+<div><label>時間範圍(秒)</label><input type="number" id="sSec" value="0"></div>
+<div><label>總字數門檻(0=不限)</label><input type="number" id="cMax" value="0"></div></div></div>
+<div class="card"><h3>管理員 - 防炸群 (刪頻道/踢人/封鎖)</h3><div class="grid">
+<div><label>處置操作</label><select id="actN"><option value="ban">封鎖執行者</option><option value="kick">踢出執行者</option><option value="warn">僅警告</option><option value="off">停用</option></select></div>
+<div><label>刪除頻道上限(次數)</label><input type="number" id="dCh" value="0"></div>
+<div><label>踢出/封鎖上限(次數)</label><input type="number" id="kMax" value="0"></div>
+<div><label>時間範圍(秒)</label><input type="number" id="nSec" value="0"></div></div></div>
+</div>
+<div id="sec-l" style="display:none"><div class="card"><h3>本伺服器獨立防禦日誌</h3><div id="lBox"></div></div></div>
+<div id="sec-w" style="display:none"><div class="card"><h3>白名單管理 (初始為空)</h3>
+<div style="display:flex;gap:8px;margin-bottom:10px"><input id="wIn" placeholder="輸入使用者或身分組 ID"><button class="btn" onclick="addW()">新增</button></div>
+<div id="wBox"></div></div></div>
+</main><script>
+let wl=[], logs=[];
+function tab(n,b){['r','l','w'].forEach(x=>document.getElementById('sec-'+x).style.display=x===n?'block':'none');document.querySelectorAll('.nav').forEach(x=>x.classList.remove('act'));b.classList.add('act');if(n==='l')load();if(n==='w')drawW();}
+function zero(){minD.value=0;pMax.value=0;pSec.value=0;sMax.value=0;sSec.value=0;cMax.value=0;dCh.value=0;kMax.value=0;nSec.value=0;wl=[];drawW();}
+function save(){const id=gid.value.trim();if(!id)return alert('請輸入伺服器 ID');const d={guildId:id,logChannelId:lcid.value.trim(),mode:mode.value,botGuard:botG.value,minDays:+minD.value,actPing:actP.value,pingMax:+pMax.value,pingSec:+pSec.value,actSpam:actS.value,spamMax:+sMax.value,spamSec:+sSec.value,charMax:+cMax.value,actNuke:actN.value,delCh:+dCh.value,kickMax:+kMax.value,nukeSec:+nSec.value,whitelist:wl};fetch('/api/guild/'+id,{method:'POST',body:JSON.stringify(d)}).then(()=>{alert('已儲存');load();});}
+function load(){const id=gid.value.trim();if(!id)return;fetch('/api/guild/'+id).then(r=>r.json()).then(res=>{logs=res.logs||[];lBox.innerHTML=logs.length?logs.map(x=>`<div class="row"><span>${x}</span></div>`).join(''):'<div class="row">目前尚無日誌</div>';if(!res.config)return zero();const d=res.config;lcid.value=d.logChannelId||'';mode.value=d.mode||'full';botG.value=d.botGuard||'off';minD.value=d.minDays||0;actP.value=d.actPing||'ban';pMax.value=d.pingMax||0;pSec.value=d.pingSec||0;actS.value=d.actSpam||'ban';sMax.value=d.spamMax||0;sSec.value=d.spamSec||0;cMax.value=d.charMax||0;actN.value=d.actNuke||'ban';dCh.value=d.delCh||0;kMax.value=d.kickMax||0;nSec.value=d.nukeSec||0;wl=d.whitelist||[];drawW();});}
+function addW(){if(wIn.value.trim()){wl.push(wIn.value.trim());wIn.value='';drawW();}}
+function drawW(){wBox.innerHTML=wl.length?wl.map((x,i)=>`<div class="row"><span>${x}</span><button class="btn" style="background:#ef4444;padding:2px 8px" onclick="wl.splice(${i},1);drawW()">移除</button></div>`).join(''):'<div class="row">白名單為空</div>';}
+drawW();
+</script></body></html>
