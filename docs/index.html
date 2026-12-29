@@ -125,5 +125,6 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
       document.getElementById('modal').showModal();
     }
   </script>
+<section id="news" style="max-width:1100px;margin:48px auto 60px;padding:0 20px;"><h2 style="color:#f59e0b;border-bottom:1px solid #1e293b;padding-bottom:10px;">�� 微國最新消息與系統更新日誌（附圖）</h2><div id="newsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:16px;">載入中...</div></section><script>fetch("/api/news").then(r=>r.json()).then(d=>{document.getElementById("newsGrid").innerHTML=(d.items||[]).map(n=>`<div style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;"><img src="${n.img}" style="width:100%;height:170px;object-fit:cover;"><div style="padding:16px;"><span style="background:rgba(245,158,11,0.15);color:#f59e0b;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:bold;">${n.tag}</span><small style="color:#64748b;margin-left:8px;">${n.ts}</small><h3 style="margin:10px 0 8px;font-size:16px;color:#fff;">${n.title}</h3><p style="margin:0;color:#94a3b8;font-size:14px;">${n.summary}</p></div></div>`).join("");});</script>
 </body>
 </html>

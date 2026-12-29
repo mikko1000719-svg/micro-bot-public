@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>微國管理儀表板 — Discord 權限控制台</title>
+<script src="https://jsdelivr.net"></script>
+<style>
+:root{--bg:#090d14;--side:#101622;--card:#151d2e;--gold:#f59e0b;--blue:#3b82f6;--text:#f1f5f9;--muted:#94a3b8;--border:#23304a}
+*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+aside{width:260px;background:var(--side);border-right:1px solid var(--border);padding:16px 12px;flex-shrink:0;display:flex;flex-direction:column}
+.srv-item{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;cursor:pointer;color:var(--muted);margin-bottom:4px;border:1px solid transparent}
+.srv-item:hover,.srv-item.act{background:#1b263b;color:#fff;border-color:var(--gold)}
+.srv-icon{width:28px;height:28px;border-radius:50%;background:#26334d;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#fff;overflow:hidden;flex-shrink:0}
+main{flex:1;padding:22px 26px;max-width:1100px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.tab-btn{background:#151d2e;border:1px solid var(--border);color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:bold}
+.tab-btn.act{background:var(--gold);color:#000;border-color:var(--gold)}
+.kpi-grid,.chart-grid,.form-grid{display:grid;gap:14px;margin-bottom:16px}
+.kpi-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.chart-grid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.form-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px}
+.kpi-val{font-size:24px;font-weight:900;margin-top:6px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;background:#090d14;border:1px solid var(--border);color:#fff;padding:8px;border-radius:6px;font-size:13px}
+.btn{background:var(--blue);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:bold}
+.row{font-family:monospace;font-size:13px;padding:8px;border-bottom:1px solid var(--border)}
+@media(max-width:800px){body{flex-direction:column}aside{width:auto}}
+</style></head><body>
+<aside>
+  <div id="userBox" style="display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--border);">載入中...</div>
+  <div style="font-size:12px;color:var(--gold);font-weight:bold;margin-bottom:8px;">可管理伺服器（具管理員/踢人權限）</div>
+  <div id="srvList" style="flex:1;overflow-y:auto;"></div>
+  <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+    <a href="index.html" style="color:#93c5fd;text-decoration:none;font-size:13px;">&larr; 返回官方首頁</a>
+    <a href="/api/logout" style="color:#f87171;text-decoration:none;font-size:13px;">�� 登出 Discord</a>
+  </div>
+</aside>
+<main>
+  <h2 id="curTitle" style="margin:0 0 12px;color:var(--gold);">請從左側選擇伺服器</h2>
+  <div class="tabs">
+    <button class="tab-btn act" onclick="showTab('stats',this)">�� 數據統計與圖表</button>
+    <button class="tab-btn" onclick="showTab('welcome',this)">�� 自動歡迎與離境</button>
+    <button class="tab-btn" onclick="showTab('shield',this)">��️ 防禦規則與清零</button>
+    <button class="tab-btn" onclick="showTab('chat',this)">��️ 全服訊息與刪除紀錄</button>
+    <button class="tab-btn" id="newsTabBtn" style="display:none;" onclick="showTab('news',this)">�� 發布官網更新新聞</button>
+  </div>
+  <div id="p-stats">
+    <div class="kpi-grid">
+      <div class="card"><div>伺服器總人數</div><div class="kpi-val" id="kMem">-</div></div>
+      <div class="card"><div>近 7 日發言數</div><div class="kpi-val" id="kMsg">-</div></div>
+      <div class="card"><div>新增人數 / 成長率</div><div class="kpi-val" style="color:#34d399;" id="kJoin">-</div></div>
+      <div class="card"><div>退出人數 / 流失率</div><div class="kpi-val" style="color:#f87171;" id="kLeave">-</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="card"><h4 style="margin:0 0 8px;color:#93c5fd;">�� 每日發言趨勢折線圖</h4><canvas id="lineChart"></canvas></div>
+      <div class="card"><h4 style="margin:0 0 8px;color:#fbbf24;">�� 每日新增與退出人數柱狀圖</h4><canvas id="barChart"></canvas></div>
+    </div>
+  </div>
+  <div id="p-welcome" style="display:none;"><div class="card">
+    <h3 style="margin-top:0;color:#fbbf24;">�� 入境自動歡迎設定</h3>
+    <div class="form-grid">
+      <div><label>啟用歡迎</label><select id="wEn"><option value="1">啟用</option><option value="0">停用</option></select></div>
+      <div><label>歡迎頻道 ID</label><input id="wCh"></div>
+      <div><label>卡片標題</label><input id="wTitle" placeholder="�� 歡迎加入"></div>
+      <div><label>附圖網址</label><input id="wImg" placeholder="https://..."></div>
+    </div>
+    <div style="margin-bottom:12px;"><label>歡迎內容（可用 {user} {server} {count}）</label><textarea id="wMsg" rows="2"></textarea></div>
+    <h3 style="color:#93c5fd;">�� 離境自動通報設定</h3>
+    <div class="form-grid">
+      <div><label>啟用離境</label><select id="lEn"><option value="1">啟用</option><option value="0">停用</option></select></div>
+      <div><label>離境頻道 ID</label><input id="lCh"></div>
+      <div><label>離境訊息（可用 {user} {server}）</label><input id="lMsg"></div>
+    </div>
+    <button class="btn" style="background:#10b981;color:#000;" onclick="saveWelcome()">�� 儲存歡迎與離境設定</button>
+  </div></div>
+  <div id="p-shield" style="display:none;"><div class="card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0;color:#93c5fd;">��️ 防禦規則（初始清零）</h3><div><button class="btn" style="background:#334155;" onclick="clearShield()">全部清零</button> <button class="btn" onclick="saveShield()">儲存規則</button></div></div>
+    <div class="form-grid">
+      <div><label>防禦日誌頻道 ID</label><input id="sLcid"></div>
+      <div><label>防禦模式</label><select id="sMode"><option value="full">完全啟用</option><option value="owner">僅擁有者免疫</option><option value="off">停用</option></select></div>
+      <div><label>@everyone 處置</label><select id="sActP"><option value="ban">封鎖</option><option value="kick">踢出</option><option value="mute1d">禁言1天</option><option value="warn">警告</option></select></div>
+      <div><label>@everyone 次數</label><input type="number" id="sPMax" value="0"></div>
+      <div><label>@everyone 秒數</label><input type="number" id="sPSec" value="0"></div>
+      <div><label>洗版處置</label><select id="sActS"><option value="ban">封鎖</option><option value="kick">踢出</option><option value="mute1d">禁言1天</option><option value="warn">警告</option></select></div>
+      <div><label>洗版次數</label><input type="number" id="sSMax" value="0"></div>
+      <div><label>洗版秒數</label><input type="number" id="sSSec" value="0"></div>
+    </div>
+    <h4 style="color:#fbbf24;">�� 本伺服器防禦日誌</h4><div id="sLogBox"></div>
+  </div></div>
+  <div id="p-chat" style="display:none;"><div class="card"><h3 style="margin-top:0;color:#38bdf8;">��️ 全服訊息、機器人、公告與刪除紀錄</h3><input id="cKw" placeholder="搜尋關鍵字..." oninput="renderChat()" style="margin-bottom:10px;"><div id="cBox"></div></div></div>
+  <div id="p-news" style="display:none;"><div class="card"><h3 style="margin-top:0;color:#fbbf24;">�� 發布官網底部更新新聞（附圖）</h3>
+    <div class="form-grid"><div><label>標題</label><input id="nTitle"></div><div><label>標籤</label><input id="nTag" value="功能更新"></div><div><label>附圖網址</label><input id="nImg" placeholder="https://..."></div></div>
+    <textarea id="nSum" rows="3" placeholder="更新內容說明..." style="margin-bottom:10px;"></textarea>
+    <button class="btn" style="background:#f59e0b;color:#000;" onclick="postNews()">�� 發布至官網底部</button>
+  </div></div>
+</main>
+<script>
+let curGid="", chatData=[], lChart=null, bChart=null;
+function showTab(t,btn){['stats','welcome','shield','chat','news'].forEach(x=>document.getElementById('p-'+x).style.display=x===t?'block':'none');document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('act'));btn.classList.add('act');}
+fetch('/api/me').then(r=>r.json()).then(d=>{
+  if(!d.user){location.href='/api/login';return;}
+  const av=d.user.avatar?`https://discordapp.com{d.user.id}/${d.user.avatar}.png`:'';
+  userBox.innerHTML=`<div class="srv-icon">${av?`<img src="${av}" width="28">`:d.user.username[0]}</div><div><strong>${d.user.global_name||d.user.username}</strong><div style="font-size:11px;color:#34d399;">管理員已驗證</div></div>`;
+  if(d.user.id==="1198543512501768263") newsTabBtn.style.display="inline-block";
+  if(!d.guilds.length){srvList.innerHTML='無可管理伺服器';return;}
+  srvList.innerHTML=d.guilds.map(g=>`<div class="srv-item" id="g-${g.id}" onclick="selectGuild('${g.id}','${g.name.replace(/'/g,"")}')"><div class="srv-icon">${g.icon?`<img src="https://discordapp.com{g.id}/${g.icon}.png" width="28">`:g.name[0]}</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">${g.name}</div></div>`).join('');
+  selectGuild(d.guilds[0].id, d.guilds[0].name);
+});
+function selectGuild(id, name){
+  curGid=id; curTitle.textContent="正在管理："+name;
+  document.querySelectorAll('.srv-item').forEach(x=>x.classList.remove('act'));
+  const el=document.getElementById('g-'+id); if(el)el.classList.add('act');
+  fetch('/api/stats/'+id).then(r=>r.json()).then(s=>{
+    kMem.textContent=s.members+" 人"; kMsg.textContent=s.recentMsgs+" 則";
+    kJoin.textContent=`+${s.joins} 人 (${s.joinPct}%)`; kLeave.textContent=`-${s.leaves} 人 (${s.leavePct}%)`;
+    const labels=s.series.map(x=>x[0]), msgs=s.series.map(x=>x[1]), joins=s.series.map(x=>x[2]), leaves=s.series.map(x=>x[3]);
+    if(lChart)lChart.destroy();
+    lChart=new Chart(lineChart,{type:'line',data:{labels,datasets:[{label:'每日發言數',data:msgs,borderColor:'#38bdf8',tension:0.3,fill:true,backgroundColor:'rgba(56,189,248,0.1)'}]}});
+    if(bChart)bChart.destroy();
+    bChart=new Chart(barChart,{type:'bar',data:{labels,datasets:[{label:'新增人數',data:joins,backgroundColor:'#34d399'},{label:'退出人數',data:leaves,backgroundColor:'#f87171'}]}});
+    const w=s.welcome||{}; wEn.value=w.wEnabled??"0"; wCh.value=w.wCh||""; wTitle.value=w.wTitle||""; wImg.value=w.wImg||""; wMsg.value=w.wMsg||"";
+    lEn.value=w.lEnabled??"0"; lCh.value=w.lCh||""; lMsg.value=w.lMsg||"";
+    const c=s.config||{}; sLcid.value=c.logChannelId||""; sMode.value=c.mode||"full"; sActP.value=c.actPing||"ban"; sPMax.value=c.pingMax||0; sPSec.value=c.pingSec||0; sActS.value=c.actSpam||"ban"; sSMax.value=c.spamMax||0; sSSec.value=c.spamSec||0;
+    sLogBox.innerHTML=(s.logs&&s.logs.length)?s.logs.map(x=>`<div class="row">${x}</div>`).join(''):'尚無防禦日誌';
+    chatData=s.chatLogs||[]; renderChat();
+  });
+}
+function saveWelcome(){fetch('/api/welcome/'+curGid,{method:'POST',body:JSON.stringify({wEnabled:wEn.value,wCh:wCh.value,wTitle:wTitle.value,wImg:wImg.value,wMsg:wMsg.value,lEnabled:lEn.value,lCh:lCh.value,lMsg:lMsg.value})}).then(()=>alert('已儲存歡迎與離境設定！'));}
+function saveShield(){fetch('/api/guild/'+curGid,{method:'POST',body:JSON.stringify({guildId:curGid,logChannelId:sLcid.value,mode:sMode.value,actPing:sActP.value,pingMax:+sPMax.value,pingSec:+sPSec.value,actSpam:sActS.value,spamMax:+sSMax.value,spamSec:+sSSec.value})}).then(()=>{alert('已儲存防禦設定！');selectGuild(curGid,curTitle.textContent.replace('正在管理：',''));});}
+function clearShield(){fetch('/api/guild/'+curGid,{method:'DELETE'}).then(()=>{sLcid.value='';sPMax.value=0;sPSec.value=0;sSMax.value=0;sSSec.value=0;sLogBox.innerHTML='已全部清零';alert('已全部清零！');});}
+function renderChat(){const kw=(cKw.value||'').toLowerCase();const ls=chatData.filter(x=>(x.ch+x.author+x.tag+x.content).toLowerCase().includes(kw));cBox.innerHTML=ls.length?ls.map(x=>{const col=x.tag==='已刪除'?'#ef4444':(x.tag==='公告'?'#f59e0b':(x.tag==='機器人'?'#38bdf8':'#34d399'));return `<div class="row"><span style="color:${col};font-weight:bold;">[${x.tag}]</span> #${x.ch} ｜ <strong>${x.author}</strong> <small style="color:#64748b">(${x.ts})</small><div style="margin-top:4px;">${x.content}</div></div>`;}).join(''):'尚無紀錄';}
+function postNews(){fetch('/api/news',{method:'POST',body:JSON.stringify({title:nTitle.value,tag:nTag.value,img:nImg.value,summary:nSum.value})}).then(()=>{alert('已發布至官網底部！');nTitle.value='';nImg.value='';nSum.value='';});}
+</script></body></html>
