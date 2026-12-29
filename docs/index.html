@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微國機器人家族 — 官方網站</title>
+  <style>
+    :root { --bg:#0b0f17; --card:#131823; --gold:#f59e0b; --blue:#3b82f6; --text:#f1f5f9; --muted:#94a3b8; --border:#1e293b; }
+    body { margin:0; font-family:'Noto Sans TC',sans-serif; background:var(--bg); color:var(--text); }
+    nav { background:#080b11; border-bottom:1px solid var(--border); padding:14px 24px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10; }
+    nav a { color:var(--text); text-decoration:none; margin-left:16px; font-size:14px; }
+    .hero { text-align:center; padding:48px 20px; border-bottom:1px solid var(--border); }
+    .container { max-width:1060px; margin:0 auto; padding:28px 20px; }
+    input#q { width:100%; max-width:600px; display:block; margin:0 auto 20px; padding:12px 18px; border-radius:999px; border:1px solid var(--border); background:#111622; color:#fff; font-size:15px; }
+    .pills { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:14px; }
+    .pill { background:#161d2b; border:1px solid var(--border); color:var(--muted); padding:6px 14px; border-radius:999px; cursor:pointer; font-size:13px; }
+    .pill.active-bot { background:var(--blue); color:#fff; border-color:var(--blue); font-weight:bold; }
+    .pill.active-cat { background:var(--gold); color:#000; border-color:var(--gold); font-weight:bold; }
+    .group-title { display:flex; align-items:center; gap:10px; margin:28px 0 12px; font-size:16px; border-bottom:1px solid var(--border); padding-bottom:8px; }
+    .badge { background:#1e293b; color:#cbd5e1; padding:2px 8px; border-radius:999px; font-size:12px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; cursor:pointer; transition:0.15s; }
+    .card:hover { border-color:var(--blue); transform:translateY(-2px); }
+    .cmd-name { color:#60a5fa; font-weight:bold; font-size:16px; margin-right:8px; }
+    .bot-tag { background:#1e293b; color:#94a3b8; font-size:11px; padding:2px 7px; border-radius:4px; }
+    .btn { display:inline-block; padding:9px 16px; border-radius:8px; text-decoration:none; font-weight:bold; margin:4px; font-size:13px; }
+    dialog { background:#131823; color:var(--text); border:1px solid var(--gold); border-radius:12px; padding:24px; max-width:460px; width:90%; }
+    dialog::backdrop { background:rgba(0,0,0,0.7); }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong style="color:var(--gold);">�� 微國機器人家族</strong>
+    <div><a href="#commands">指令總覽</a><a href="shield.html" style="color:#38bdf8;">��️ 防炸面板</a></div>
+  </nav>
+  <section class="hero">
+    <h1 style="margin:0 0 10px;">微國機器人家族 — 官方網站</h1>
+    <p style="color:var(--muted);margin:0 0 18px;">完整收錄三隻機器人的所有斜線指令，支援分類篩選與點擊查看參數詳情</p>
+    <a class="btn" style="background:var(--gold);color:#000;" target="_blank" href="https://discord.com">➕ 邀請微國機器人 5.0</a>
+    <a class="btn" style="background:var(--blue);color:#fff;" target="_blank" href="https://discord.com">�� 邀請海關機器人 4.0</a>
+  </section>
+
+  <div class="container" id="commands">
+    <input id="q" type="text" placeholder="�� 搜尋指令名稱、說明或分類..." oninput="render()">
+    <div class="pills" id="botPills"></div>
+    <div class="pills" id="catPills"></div>
+    <p id="countText" style="text-align:center;color:var(--muted);font-size:13px;"></p>
+    <div id="groups"></div>
+  </div>
+
+  <dialog id="modal">
+    <h2 id="mTitle" style="color:#60a5fa;margin-top:0;"></h2>
+    <p id="mMeta" style="font-size:13px;color:var(--gold);"></p>
+    <p id="mDesc" style="line-height:1.6;"></p>
+    <div id="mParams" style="background:#0b0f17;padding:10px;border-radius:8px;font-size:13px;margin:14px 0;"></div>
+    <button onclick="document.getElementById('modal').close()" style="background:var(--blue);color:#fff;border:none;padding:8px 18px;border-radius:6px;cursor:pointer;float:right;">關閉</button>
+  </dialog>
+
+  <script>
+    let all = [], selBot = "全部機器人", selCat = "全部分類";
+    fetch('commands.json').then(r => r.json()).then(d => { all = d; initPills(); render(); });
+
+    function initPills() {
+      const bots = ["全部機器人", ...new Set(all.map(x => x.bot))];
+      const cats = ["全部分類", ...new Set(all.map(x => x.cat))];
+      document.getElementById('botPills').innerHTML = bots.map(b => `<button class="pill ${b===selBot?'active-bot':''}" onclick="selBot='${b}';initPills();render()">${b}</button>`).join('');
+      document.getElementById('catPills').innerHTML = cats.map(c => `<button class="pill ${c===selCat?'active-cat':''}" onclick="selCat='${c}';initPills();render()">${c}</button>`).join('');
+    }
+
+    function render() {
+      const kw = document.getElementById('q').value.toLowerCase();
+      const list = all.filter(x => (selBot==="全部機器人"||x.bot===selBot) && (selCat==="全部分類"||x.cat===selCat) && (x.name+x.desc+x.cat+x.bot).toLowerCase().includes(kw));
+      document.getElementById('countText').textContent = `共顯示 ${list.length} 個指令（點擊任意指令卡片可查看詳細用法）`;
+
+      const byCat = {};
+      list.forEach(x => { (byCat[x.cat] = byCat[x.cat] || []).push(x); });
+
+      document.getElementById('groups').innerHTML = Object.entries(byCat).map(([cat, items]) => `
+        <div class="group-title"><strong>${cat}</strong><span class="badge">${items.length}</span></div>
+        <div class="grid">${items.map(item => `
+          <div class="card" onclick='showDetail(${JSON.stringify(item).replace(/'/g,"&#39;")})'>
+            <div><span class="cmd-name">${item.name}</span><span class="bot-tag">${item.bot}</span></div>
+            <p style="margin:8px 0 0;font-size:13px;color:var(--muted);">${item.desc}</p>
+          </div>`).join('')}
+        </div>
+      `).join('');
+    }
+
+    function showDetail(item) {
+      document.getElementById('mTitle').textContent = item.name;
+      document.getElementById('mMeta').textContent = `所屬機器人：${item.bot} ｜ 功能分類：${item.cat}`;
+      document.getElementById('mDesc').textContent = item.desc;
+      document.getElementById('mParams').innerHTML = item.params && item.params.length
+        ? `<strong>需要填寫的參數：</strong><br><code>${item.name} ${item.params.map(p=>'['+p+']').join(' ')}</code>`
+        : `<strong>使用方式：</strong>直接輸入 <code>${item.name}</code> 即可執行（無需額外參數）`;
+      document.getElementById('modal').showModal();
+    }
+  </script>
+</body>
+</html>
