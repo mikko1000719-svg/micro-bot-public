@@ -30,8 +30,8 @@
 </head>
 <body>
   <nav>
-    <strong style="color:var(--gold);">�� 微國機器人家族</strong>
-    <div><a href="#appeal" style="color:#fbbf24;font-weight:bold;">�� 客訴與申訴</a><a href="#commands">指令總覽</a><a href="shield.html" style="color:#38bdf8;">��️ 防炸面板</a></div>
+    <strong style="color:var(--gold);"> 微國機器人家族</strong>
+    <div><a href="#appeal" style="color:#fbbf24;font-weight:bold;">民眾客訴</a><a href="#commands">指令總覽</a><a href="/api/login" style="background:#5865F2;color:#fff;padding:7px 14px;border-radius:6px;font-weight:bold;text-decoration:none;">[登入] Discord 管理後台</a></div>
   </nav>
   <section class="hero">
     <h1 style="margin:0 0 10px;">微國機器人家族 — 官方網站</h1>
@@ -42,19 +42,7 @@
   </section>
 
   <div class="container" id="commands">
-    <div id="appeal" style="background:#131823;border:1px solid #f59e0b;border-radius:12px;padding:18px;margin-bottom:24px;">
-    <h3 style="margin:0 0 8px;color:#f59e0b;">�� 民眾客訴與申訴反映系統（送出後直達管理員私訊）</h3>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px;">
-      <input id="apU" placeholder="您的 Discord 帳號或名稱" style="padding:10px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:6px;">
-      <input id="apS" placeholder="相關伺服器名稱或許可證編號" style="padding:10px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:6px;">
-    </div>
-    <textarea id="apR" rows="2" placeholder="請詳細說明您的申訴理由或客訴內容..." style="width:100%;box-sizing:border-box;padding:10px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:6px;margin-bottom:10px;"></textarea>
-    <button onclick="sendAp()" style="background:#f59e0b;color:#000;border:none;padding:9px 18px;border-radius:6px;font-weight:bold;cursor:pointer;">�� 立即送出客訴並私訊管理員</button>
-    <span id="apMsg" style="margin-left:12px;color:#34d399;font-size:14px;"></span></div>
-    <div style="background:#131823;border:1px solid #1e293b;border-radius:12px;padding:16px;margin-bottom:24px;">
-    <h3 style="margin:0 0 8px;color:#38bdf8;">�� 近期系統防禦日誌（即時同步）</h3>
-    <div id="hLogs" style="font-family:monospace;font-size:13px;color:#34d399;">載入日誌中...</div></div>
-    <input id="q" type="text" placeholder="�� 搜尋指令名稱、說明或分類..." oninput="render()">
+    <input id="q" type="text" placeholder=" 搜尋指令名稱、說明或分類..." oninput="render()">
     <div class="pills" id="botPills"></div>
     <div class="pills" id="catPills"></div>
     <p id="countText" style="text-align:center;color:var(--muted);font-size:13px;"></p>
@@ -125,6 +113,21 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
       document.getElementById('modal').showModal();
     }
   </script>
-<section id="news" style="max-width:1100px;margin:48px auto 60px;padding:0 20px;"><h2 style="color:#f59e0b;border-bottom:1px solid #1e293b;padding-bottom:10px;">�� 微國最新消息與系統更新日誌（附圖）</h2><div id="newsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:16px;">載入中...</div></section><script>fetch("/api/news").then(r=>r.json()).then(d=>{document.getElementById("newsGrid").innerHTML=(d.items||[]).map(n=>`<div style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;"><img src="${n.img}" style="width:100%;height:170px;object-fit:cover;"><div style="padding:16px;"><span style="background:rgba(245,158,11,0.15);color:#f59e0b;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:bold;">${n.tag}</span><small style="color:#64748b;margin-left:8px;">${n.ts}</small><h3 style="margin:10px 0 8px;font-size:16px;color:#fff;">${n.title}</h3><p style="margin:0;color:#94a3b8;font-size:14px;">${n.summary}</p></div></div>`).join("");});</script>
+
+  <section id="appeal" style="max-width:1100px;margin:48px auto 24px;padding:0 20px;">
+    <div style="background:#131823;border:1px solid #f59e0b;border-radius:12px;padding:20px;">
+      <h2 style="margin:0 0 8px;color:#f59e0b;font-size:20px;">[客訴] 民眾客訴與意見反映系統（免登入・直達管理員私訊）</h2>
+      <p style="margin:0 0 12px;color:#94a3b8;font-size:14px;">無須登入帳號，填寫後系統將立即透過微國機器人 5.0 私訊轉交管理員處理：</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px;">
+        <input id="apU" placeholder="您的 Discord 名稱或帳號" style="padding:10px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:6px;">
+        <input id="apS" placeholder="相關伺服器名稱或許可證編號" style="padding:10px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:6px;">
+      </div>
+      <textarea id="apR" rows="2" placeholder="請詳細說明您的申訴理由或反映內容..." style="width:100%;box-sizing:border-box;padding:10px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:6px;margin-bottom:10px;"></textarea>
+      <button onclick="sendAp()" style="background:#f59e0b;color:#000;border:none;padding:10px 20px;border-radius:6px;font-weight:bold;cursor:pointer;">立即送出客訴並私訊管理員</button>
+      <span id="apMsg" style="margin-left:12px;color:#34d399;font-size:14px;"></span>
+    </div>
+  </section>
+
+  <section id="news" style="max-width:1100px;margin:48px auto 60px;padding:0 20px;"><h2 style="color:#f59e0b;border-bottom:1px solid #1e293b;padding-bottom:10px;"> 微國最新消息與系統更新日誌（附圖）</h2><div id="newsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:16px;">載入中...</div></section><script>fetch("/api/news").then(r=>r.json()).then(d=>{document.getElementById("newsGrid").innerHTML=(d.items||[]).map(n=>`<div style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;"><img src="${n.img}" style="width:100%;height:170px;object-fit:cover;"><div style="padding:16px;"><span style="background:rgba(245,158,11,0.15);color:#f59e0b;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:bold;">${n.tag}</span><small style="color:#64748b;margin-left:8px;">${n.ts}</small><h3 style="margin:10px 0 8px;font-size:16px;color:#fff;">${n.title}</h3><p style="margin:0;color:#94a3b8;font-size:14px;">${n.summary}</p></div></div>`).join("");});</script>
 </body>
 </html>
