@@ -31,7 +31,7 @@
 <body>
   <nav>
     <strong style="color:var(--gold);">�� 微國機器人家族</strong>
-    <div><a href="#commands">指令總覽</a><a href="shield.html" style="color:#38bdf8;">��️ 防炸面板</a></div>
+    <div><a href="#appeal" style="color:#fbbf24;font-weight:bold;">�� 客訴與申訴</a><a href="#commands">指令總覽</a><a href="shield.html" style="color:#38bdf8;">��️ 防炸面板</a></div>
   </nav>
   <section class="hero">
     <h1 style="margin:0 0 10px;">微國機器人家族 — 官方網站</h1>
@@ -42,6 +42,18 @@
   </section>
 
   <div class="container" id="commands">
+    <div id="appeal" style="background:#131823;border:1px solid #f59e0b;border-radius:12px;padding:18px;margin-bottom:24px;">
+    <h3 style="margin:0 0 8px;color:#f59e0b;">�� 民眾客訴與申訴反映系統（送出後直達管理員私訊）</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px;">
+      <input id="apU" placeholder="您的 Discord 帳號或名稱" style="padding:10px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:6px;">
+      <input id="apS" placeholder="相關伺服器名稱或許可證編號" style="padding:10px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:6px;">
+    </div>
+    <textarea id="apR" rows="2" placeholder="請詳細說明您的申訴理由或客訴內容..." style="width:100%;box-sizing:border-box;padding:10px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:6px;margin-bottom:10px;"></textarea>
+    <button onclick="sendAp()" style="background:#f59e0b;color:#000;border:none;padding:9px 18px;border-radius:6px;font-weight:bold;cursor:pointer;">�� 立即送出客訴並私訊管理員</button>
+    <span id="apMsg" style="margin-left:12px;color:#34d399;font-size:14px;"></span></div>
+    <div style="background:#131823;border:1px solid #1e293b;border-radius:12px;padding:16px;margin-bottom:24px;">
+    <h3 style="margin:0 0 8px;color:#38bdf8;">�� 近期系統防禦日誌（即時同步）</h3>
+    <div id="hLogs" style="font-family:monospace;font-size:13px;color:#34d399;">載入日誌中...</div></div>
     <input id="q" type="text" placeholder="�� 搜尋指令名稱、說明或分類..." oninput="render()">
     <div class="pills" id="botPills"></div>
     <div class="pills" id="catPills"></div>
@@ -73,7 +85,9 @@
     fetch('/api/recent_logs').then(r=>r.json()).then(d=>{hLogs.innerHTML=(d.logs&&d.logs.length)?d.logs.map(x=>`<div style="padding:5px 0;border-bottom:1px solid #30363d">${x}</div>`).join(''):'目前尚無日誌';});
 function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/api/appeal',{method:'POST',body:JSON.stringify({user:apU.value,server:apS.value,reason:apR.value})}).then(r=>r.json()).then(d=>{apMsg.textContent=d.ok?'✅ 已成功透過機器人私訊轉交管理員！':'❌ 傳送失敗';apR.value='';});}
     fetch('/api/recent_logs').then(r=>r.json()).then(d=>{hLogs.innerHTML=(d.logs&&d.logs.length)?d.logs.map(x=>`<div style="padding:5px 0;border-bottom:1px solid #30363d">${x}</div>`).join(''):'目前尚無日誌';});
-fetch('commands.json').then(r => r.json()).then(d => { all = d; initPills(); render(); });
+function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/api/appeal',{method:'POST',body:JSON.stringify({user:apU.value,server:apS.value,reason:apR.value})}).then(r=>r.json()).then(d=>{apMsg.textContent=d.ok?'✅ 已成功透過機器人私訊轉交管理員！':'❌ 傳送失敗';apR.value='';});}
+    fetch('/api/recent_logs').then(r=>r.json()).then(d=>{hLogs.innerHTML=(d.logs&&d.logs.length)?d.logs.map(x=>`<div style="padding:5px 0;border-bottom:1px solid #1e293b">${x}</div>`).join(''):'目前尚無日誌';});
+    fetch('commands.json').then(r => r.json()).then(d => { all = d; initPills(); render(); });
 
     function initPills() {
       const bots = ["全部機器人", ...new Set(all.map(x => x.bot))];
