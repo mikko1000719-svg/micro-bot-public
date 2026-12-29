@@ -118,7 +118,7 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
 </main>
 <script>
 let curGid="", chatData=[], wl=[], lChart=null, bChart=null;
-const AV_BASE = "https://https://discordapp.com";
+const AV_BASE = "https://https://cdn.discordapp.com";
 function showTab(t,btn){['stats','welcome','shield','logs','chat','news'].forEach(x=>document.getElementById('p-'+x).style.display=x===t?'block':'none');document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('act'));btn.classList.add('act');}
 fetch('/api/me').then(r=>r.json()).then(d=>{
   if(!d.user){location.href='/api/login';return;}
