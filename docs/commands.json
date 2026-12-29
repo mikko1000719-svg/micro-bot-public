@@ -3,7 +3,7 @@
     "bot": "微國機器人",
     "cat": "人事管理",
     "name": "/generate_admin_code",
-    "desc": "斜線功能指令",
+    "desc": "互動功能指令（支援微國機器人 5.0 AI 對戰）",
     "params": []
   },
   {

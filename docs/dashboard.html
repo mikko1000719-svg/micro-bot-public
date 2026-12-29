@@ -117,7 +117,7 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
   </div></div>
 </main>
 <script>
-let curGid="", chatData=[], wl=[], lChart=null, bChart=null;
+let curGid="";window._allGuilds=[], chatData=[], wl=[], lChart=null, bChart=null;
 const AV_BASE = "https://cdn.discordapp.com";
 function showTab(t,btn){['stats','welcome','shield','logs','chat','news'].forEach(x=>document.getElementById('p-'+x).style.display=x===t?'block':'none');document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('act'));btn.classList.add('act');}
 fetch('/api/me').then(r=>r.json()).then(d=>{
@@ -126,13 +126,13 @@ fetch('/api/me').then(r=>r.json()).then(d=>{
   userBox.innerHTML=`<div class="srv-icon">${av?`<img src="${av}" style="width:100%;height:100%;object-fit:cover;">`:d.user.username[0]}</div><div><strong>${d.user.global_name||d.user.username}</strong><div style="font-size:11px;color:#34d399;">管理員已驗證</div></div>`;
   if(d.user.id==="1198543512501768263") newsTabBtn.style.display="inline-block";
   if(!d.guilds.length){srvList.innerHTML='無可管理伺服器';return;}
-  srvList.innerHTML=d.guilds.map(g=>`<div class="srv-item" id="g-${g.id}" onclick="selectGuild('${g.id}','${g.name.replace(/'/g,"")}')"><div class="srv-icon">${g.icon?`<img src="/api/img?u=${encodeURIComponent(AV_BASE+"/icons/"+g.id+"/"+g.icon+".png")}" style="width:100%;height:100%;object-fit:cover;">`:g.name[0]}</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">${g.name}</div></div>`).join('');
+  window._allGuilds=d.guilds;srvList.innerHTML=d.guilds.map(g=>`<div class="srv-item" id="g-${g.id}" onclick="selectGuild('${g.id}','${g.name.replace(/'/g,"")}')"><div class="srv-icon">${g.icon?`<img src="/api/img?u=${encodeURIComponent(AV_BASE+"/icons/"+g.id+"/"+g.icon+".png")}" style="width:100%;height:100%;object-fit:cover;">`:g.name[0]}</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">${g.name}</div></div>`).join('');
   selectGuild(d.guilds[0].id, d.guilds[0].name);
 });
 function selectGuild(id, name){
   curGid=id; curTitle.textContent="正在管理："+name;
   document.querySelectorAll('.srv-item').forEach(x=>x.classList.remove('act'));
-  const el=document.getElementById('g-'+id); if(el)el.classList.add('act');
+  const el=document.getElementById('g-'+id); if(el)el.classList.add('act');const gObj=(window._allGuilds||[]).find(x=>x.id===id);if(gObj&&gObj.hasBot===false){curTitle.innerHTML=`正在檢視：${name} <a href="https://discord.com/oauth2/authorize?client_id=1534901582057963560&permissions=8&scope=bot%20applications.commands&guild_id=${id}" target="_blank" style="background:#5865F2;color:#fff;font-size:13px;padding:5px 12px;border-radius:6px;text-decoration:none;margin-left:10px;">➕ 機器人尚未進駐，點此一鍵邀請</a>`;return;}
   fetch('/api/stats/'+id).then(r=>r.json()).then(s=>{
     kMem.textContent=s.members+" 人"; kMsg.textContent=s.recentMsgs+" 則";
     kJoin.textContent=`+${s.joins} 人 (${s.joinPct}%)`; kLeave.textContent=`-${s.leaves} 人 (${s.leavePct}%)`;
@@ -161,4 +161,5 @@ function addWl(){if(wIn.value.trim()){wl.push(wIn.value.trim());wIn.value='';ren
 function renderWl(){wlBox.innerHTML=wl.length?wl.map((x,i)=>`<div class="row"><span>${x}</span><button class="btn" style="background:#ef4444;padding:2px 8px" onclick="wl.splice(${i},1);renderWl()">移除</button></div>`).join(''):'<div class="row">白名單為空</div>';}
 function renderChat(){const kw=(cKw.value||'').toLowerCase();const ls=chatData.filter(x=>(x.ch+x.author+x.tag+x.content).toLowerCase().includes(kw));cBox.innerHTML=ls.length?ls.map(x=>{const col=x.tag==='已刪除'?'#ef4444':(x.tag==='公告'?'#f59e0b':(x.tag==='機器人'?'#38bdf8':'#34d399'));return `<div class="row" style="flex-direction:column;align-items:flex-start;"><div><span style="color:${col};font-weight:bold;">[${x.tag}]</span> #${x.ch} ｜ <strong>${x.author}</strong> <small style="color:#64748b">(${x.ts})</small></div><div style="margin-top:4px;">${x.content}</div></div>`;}).join(''):'<div class="row">尚無紀錄</div>';}
 function postNews(){fetch('/api/news',{method:'POST',body:JSON.stringify({title:nTitle.value,tag:nTag.value,docNo:nDoc.value,dept:nDept.value,author:nAuthor.value,img:nImg.value,summary:nSum.value,body:nBody.value})}).then(()=>{alert('已發布至官網底部！');nTitle.value='';nImg.value='';nSum.value='';});}
+setInterval(()=>{if(curGid&&document.getElementById("p-stats").style.display!=="none")selectGuild(curGid,curTitle.textContent.replace("正在管理：",""));},60000);
 </script></body></html>
