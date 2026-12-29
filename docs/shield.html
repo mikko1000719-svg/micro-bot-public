@@ -16,7 +16,7 @@ label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}input,se
 <aside><div style="font-weight:900;color:#60a5fa;margin-bottom:16px;">[ SHIELD ] 微國防禦</div>
 <button class="nav act" onclick="tab('r',this)">防禦規則設定</button>
 <button class="nav" onclick="tab('l',this)">伺服器獨立日誌</button>
-<button class="nav" onclick="tab('w',this)">白名單管理</button>
+<button class="nav" onclick="tab('w',this)">白名單管理</button><button class="nav" onclick="tab('c',this)">全服訊息與刪除紀錄</button>
 <a href="index.html" class="nav" style="color:#fbbf24;margin-top:16px;">&larr; 返回官網</a></aside>
 <main><div class="top">
 <div style="flex:1"><label>伺服器 ID</label><input id="gid" placeholder="請輸入伺服器 ID" onchange="load()"></div>
@@ -47,9 +47,15 @@ label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}input,se
 <div id="sec-w" style="display:none"><div class="card"><h3>白名單管理 (初始為空)</h3>
 <div style="display:flex;gap:8px;margin-bottom:10px"><input id="wIn" placeholder="輸入使用者或身分組 ID"><button class="btn" onclick="addW()">新增</button></div>
 <div id="wBox"></div></div></div>
+<div id="sec-c" style="display:none"><div class="card"><h3>全服訊息、機器人、公告與刪除紀錄</h3>
+    <div style="display:flex;gap:8px;margin-bottom:10px;"><input id="cFilter" placeholder="搜尋關鍵字、人名、頻道或輸入「已刪除 / 機器人 / 公告」..." oninput="drawChat()"><button class="btn" onclick="loadChat()">重新整理</button></div>
+    <div id="cBox"></div></div></div>
 </main><script>
 let wl=[], logs=[];
-function tab(n,b){['r','l','w'].forEach(x=>document.getElementById('sec-'+x).style.display=x===n?'block':'none');document.querySelectorAll('.nav').forEach(x=>x.classList.remove('act'));b.classList.add('act');if(n==='l')load(true);if(n==='w')drawW();}
+let chatItems=[];
+    function loadChat(){const id=gid.value.trim();if(!id)return cBox.innerHTML="<div class=row>請先在上方輸入目標伺服器 ID</div>";fetch("/api/chat_logs/"+id).then(r=>r.json()).then(res=>{chatItems=res.items||[];drawChat();});}
+    function drawChat(){const kw=(cFilter.value||"").toLowerCase();const list=chatItems.filter(x=>(x.ch+x.author+x.tag+x.content).toLowerCase().includes(kw));cBox.innerHTML=list.length?list.map(x=>{const col=x.tag==="已刪除"?"#ef4444":(x.tag==="公告"?"#f59e0b":(x.tag==="機器人"?"#38bdf8":"#34d399"));return `<div class="row" style="flex-direction:column;gap:4px;"><div><span style="color:${col};font-weight:bold;">[${x.tag}]</span> <span style="color:#94a3b8;">#${x.ch}</span> ｜ <strong>${x.author}</strong> <small style="color:#64748b;">(${x.ts})</small></div><div style="white-space:pre-wrap;word-break:break-all;">${x.content}</div></div>`;}).join(""):"<div class=row>尚無符合的訊息或刪除紀錄</div>";}
+function tab(n,b){['r','l','w','c'].forEach(x=>document.getElementById('sec-'+x).style.display=x===n?'block':'none');document.querySelectorAll('.nav').forEach(x=>x.classList.remove('act'));b.classList.add('act');if(n==='l')load(true);if(n==='w')drawW();if(n==='c')loadChat();}
 function zeroFields(){minD.value=0;pMax.value=0;pSec.value=0;sMax.value=0;sSec.value=0;cMax.value=0;dCh.value=0;kMax.value=0;nSec.value=0;wl=[];drawW();}
 function clearAll(){const id=gid.value.trim();if(id)fetch('/api/guild/'+id,{method:'DELETE'});sessionStorage.removeItem('tab_gid');gid.value='';lcid.value='';logs=[];zeroFields();lBox.innerHTML='<div class="row">已徹底清零所有欄位與紀錄</div>';alert('已全部清零！');}
 function save(){const id=gid.value.trim();if(!id)return alert('請先輸入伺服器 ID！');sessionStorage.setItem('tab_gid',id);const d={guildId:id,logChannelId:lcid.value.trim(),mode:mode.value,botGuard:botG.value,minDays:+minD.value,actPing:actP.value,pingMax:+pMax.value,pingSec:+pSec.value,actSpam:actS.value,spamMax:+sMax.value,spamSec:+sSec.value,charMax:+cMax.value,actNuke:actN.value,delCh:+dCh.value,kickMax:+kMax.value,nukeSec:+nSec.value,whitelist:wl};fetch('/api/guild/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json()).then(()=>{alert('已儲存設定！');load(true);}).catch(e=>alert('儲存失敗：'+e));}

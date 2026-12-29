@@ -103,3 +103,42 @@ class WeiguoDynamicShield(commands.Cog):
 
 async def setup(bot):
     await bot.add_cog(WeiguoDynamicShield(bot))
+
+    def log_chat(self, guild_id, ch_name, author, tag, text):
+        try:
+            c = sqlite3.connect(DB)
+            c.execute("CREATE TABLE IF NOT EXISTS chat_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT, ch TEXT, author TEXT, tag TEXT, content TEXT, ts DATETIME DEFAULT CURRENT_TIMESTAMP)")
+            c.execute("INSERT INTO chat_logs(guild_id, ch, author, tag, content) VALUES(?, ?, ?, ?, ?)", (str(guild_id), ch_name, str(author), tag, text[:1500]))
+            c.execute("DELETE FROM chat_logs WHERE id NOT IN (SELECT id FROM chat_logs ORDER BY id DESC LIMIT 1000)")
+            c.commit(); c.close()
+        except Exception:
+            pass
+
+    def extract_msg(self, message):
+        parts = []
+        if message.content:
+            parts.append(message.content)
+        for e in message.embeds:
+            et = " | ".join(x for x in [e.title, e.description] if x)
+            if et:
+                parts.append(f"[卡片: {et}]")
+        for a in message.attachments:
+            parts.append(f"[附件: {a.url}]")
+        return " ".join(parts) or "(空白訊息)"
+
+    @commands.Cog.listener("on_message")
+    async def monitor_all_messages(self, message):
+        if not message.guild:
+            return
+        ch_name = getattr(message.channel, "name", "未知頻道")
+        is_news = getattr(message.channel, "is_news", lambda: False)()
+        tag = "公告" if is_news else ("機器人" if message.author.bot else "發言")
+        self.log_chat(message.guild.id, ch_name, f"{message.author} ({message.author.id})", tag, self.extract_msg(message))
+
+    @commands.Cog.listener("on_message_delete")
+    async def monitor_deleted_messages(self, message):
+        if not message.guild:
+            return
+        ch_name = getattr(message.channel, "name", "未知頻道")
+        who = f"{message.author} ({message.author.id})" if message.author else "未知發送者"
+        self.log_chat(message.guild.id, ch_name, who, "已刪除", self.extract_msg(message))
