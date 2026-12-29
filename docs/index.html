@@ -128,6 +128,61 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
     </div>
   </section>
 
-  <section id="news" style="max-width:1100px;margin:48px auto 60px;padding:0 20px;"><h2 style="color:#f59e0b;border-bottom:1px solid #1e293b;padding-bottom:10px;"> 微國最新消息與系統更新日誌（附圖）</h2><div id="newsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:16px;">載入中...</div></section><script>fetch("/api/news").then(r=>r.json()).then(d=>{document.getElementById("newsGrid").innerHTML=(d.items||[]).map(n=>`<div style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;"><img src="${n.img}" style="width:100%;height:170px;object-fit:cover;"><div style="padding:16px;"><span style="background:rgba(245,158,11,0.15);color:#f59e0b;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:bold;">${n.tag}</span><small style="color:#64748b;margin-left:8px;">${n.ts}</small><h3 style="margin:10px 0 8px;font-size:16px;color:#fff;">${n.title}</h3><p style="margin:0;color:#94a3b8;font-size:14px;">${n.summary}</p></div></div>`).join("");});</script>
+  <section id="news" style="max-width:1100px;margin:48px auto 60px;padding:0 20px;">
+    <h2 style="color:#f59e0b;border-bottom:1px solid #1e293b;padding-bottom:10px;">�� 微國國家級公報與系統更新日誌（點擊卡片閱讀全文）</h2>
+    <div id="newsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px;margin-top:16px;">載入公報中...</div>
+  </section>
+
+  <div id="newsModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9999;overflow-y:auto;padding:30px 16px;">
+    <div style="max-width:780px;margin:0 auto;background:#111622;border:1px solid #f59e0b;border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.7);">
+      <img id="nmImg" style="width:100%;max-height:280px;object-fit:cover;display:block;">
+      <div style="padding:24px 28px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:14px;">
+          <div>
+            <span id="nmTag" style="background:rgba(245,158,11,0.18);color:#f59e0b;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:bold;"></span>
+            <span id="nmDoc" style="color:#94a3b8;font-family:monospace;font-size:13px;margin-left:10px;"></span>
+          </div>
+          <button onclick="document.getElementById('newsModal').style.display='none'" style="background:#1e293b;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:bold;">✕ 關閉公報</button>
+        </div>
+        <h2 id="nmTitle" style="margin:0 0 10px;color:#fff;font-size:22px;line-height:1.4;"></h2>
+        <div style="font-size:13px;color:#94a3b8;margin-bottom:18px;background:#0b0f17;padding:10px 14px;border-radius:8px;border-left:3px solid #f59e0b;">
+          ��️ <strong>發布機關</strong>：<span id="nmDept"></span> ｜ ✍️ <strong>核定編者</strong>：<span id="nmAuthor"></span> ｜ �� <strong>發布日期</strong>：<span id="nmTs"></span>
+        </div>
+        <div id="nmBody" style="color:#e2e8f0;font-size:15px;line-height:1.8;white-space:pre-wrap;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window._newsList = [];
+    function openNews(idx){
+      const n = window._newsList[idx]; if(!n) return;
+      nmImg.src = n.img || ""; nmImg.style.display = n.img ? "block" : "none";
+      nmTag.textContent = n.tag; nmDoc.textContent = n.docNo;
+      nmTitle.textContent = n.title; nmDept.textContent = n.dept;
+      nmAuthor.textContent = n.author; nmTs.textContent = n.ts;
+      nmBody.textContent = n.body || n.summary;
+      newsModal.style.display = "block";
+    }
+    fetch("/api/news").then(r=>r.json()).then(d=>{
+      window._newsList = d.items || [];
+      document.getElementById("newsGrid").innerHTML = window._newsList.map((n,i)=>`
+        <div onclick="openNews(${i})" style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;cursor:pointer;transition:transform 0.15s;" onmouseover="this.style.borderColor='#f59e0b'" onmouseout="this.style.borderColor='#1e293b'">
+          <img src="${n.img}" style="width:100%;height:170px;object-fit:cover;">
+          <div style="padding:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="background:rgba(245,158,11,0.15);color:#f59e0b;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:bold;">${n.tag}</span>
+              <small style="color:#64748b;font-family:monospace;">${n.docNo}</small>
+            </div>
+            <h3 style="margin:10px 0 8px;font-size:16px;color:#fff;">${n.title}</h3>
+            <p style="margin:0 0 12px;color:#94a3b8;font-size:13px;line-height:1.5;">${n.summary}</p>
+            <div style="font-size:12px;color:#64748b;border-top:1px solid #1e293b;padding-top:8px;display:flex;justify-content:space-between;">
+              <span>編者：${n.author}</span>
+              <span style="color:#f59e0b;font-weight:bold;">閱讀詳細公報 &rarr;</span>
+            </div>
+          </div>
+        </div>`).join("");
+    });
+  </script>
 </body>
 </html>
