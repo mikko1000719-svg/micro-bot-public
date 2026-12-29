@@ -71,6 +71,8 @@
 
     function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/api/appeal',{method:'POST',body:JSON.stringify({user:apU.value,server:apS.value,reason:apR.value})}).then(r=>r.json()).then(d=>{apMsg.textContent=d.ok?'✅ 已私訊通知管理員！':'❌ 傳送失敗';apR.value='';});}
     fetch('/api/recent_logs').then(r=>r.json()).then(d=>{hLogs.innerHTML=(d.logs&&d.logs.length)?d.logs.map(x=>`<div style="padding:5px 0;border-bottom:1px solid #30363d">${x}</div>`).join(''):'目前尚無日誌';});
+function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/api/appeal',{method:'POST',body:JSON.stringify({user:apU.value,server:apS.value,reason:apR.value})}).then(r=>r.json()).then(d=>{apMsg.textContent=d.ok?'✅ 已成功透過機器人私訊轉交管理員！':'❌ 傳送失敗';apR.value='';});}
+    fetch('/api/recent_logs').then(r=>r.json()).then(d=>{hLogs.innerHTML=(d.logs&&d.logs.length)?d.logs.map(x=>`<div style="padding:5px 0;border-bottom:1px solid #30363d">${x}</div>`).join(''):'目前尚無日誌';});
 fetch('commands.json').then(r => r.json()).then(d => { all = d; initPills(); render(); });
 
     function initPills() {

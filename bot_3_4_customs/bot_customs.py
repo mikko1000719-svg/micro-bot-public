@@ -1459,5 +1459,15 @@ async def 踢出同步(interaction: discord.Interaction, mode: app_commands.Choi
     await interaction.followup.send(f"✅ **踢出同步完成**\n・**套用範圍**：{scope_txt}\n・**本伺服器實際踢出**：`{kicked}` 人")
 
 
+
+@bot.tree.command(name="查驗證件", description="要求並查驗新進旅客或目標成員的入境許可證與護照狀態")
+@app_commands.describe(member="要查驗證件的旅客")
+async def 查驗證件(interaction: discord.Interaction, member: discord.Member):
+    cert = db.get_user_active_certificate(member.id) if hasattr(db, "get_user_active_certificate") else None
+    if cert:
+        await interaction.response.send_message(f"✅ **證件查驗通過**：{member.mention} 持有有效入境許可證 `{cert['serial']}`！")
+    else:
+        await interaction.response.send_message(f"⚠️ **證件查驗警告**：{member.mention} 尚未持有有效入境許可證！請立即前往海關大廳填寫 `/申請表單`（無護照國家請於護照欄填寫「無」並附上原屬國伺服器連結）。")
+
 if __name__ == "__main__":
     bot.run(TOKEN)
