@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>微國管理儀表板 — Discord 權限控制台</title>
-<script src="https://jsdelivr.net"></script>
+<script src="https://" + "cdn.jsdelivr.net" + "/npm/chart.js"></script>
 <style>
 :root{--bg:#090d14;--side:#101622;--card:#151d2e;--gold:#f59e0b;--blue:#3b82f6;--text:#f1f5f9;--muted:#94a3b8;--border:#23304a}
 *{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
@@ -31,17 +31,17 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
   <div id="srvList" style="flex:1;overflow-y:auto;"></div>
   <div style="padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
     <a href="index.html" style="color:#93c5fd;text-decoration:none;font-size:13px;">&larr; 返回官方首頁</a>
-    <a href="/api/logout" style="color:#f87171;text-decoration:none;font-size:13px;">�� 登出 Discord</a>
+    <a href="/api/logout" style="color:#f87171;text-decoration:none;font-size:13px;"> 登出 Discord</a>
   </div>
 </aside>
 <main>
   <h2 id="curTitle" style="margin:0 0 12px;color:var(--gold);">請從左側選擇伺服器</h2>
   <div class="tabs">
-    <button class="tab-btn act" onclick="showTab('stats',this)">�� 數據統計與圖表</button>
-    <button class="tab-btn" onclick="showTab('welcome',this)">�� 自動歡迎與離境</button>
-    <button class="tab-btn" onclick="showTab('shield',this)">��️ 防禦規則與清零</button>
-    <button class="tab-btn" onclick="showTab('chat',this)">��️ 全服訊息與刪除紀錄</button>
-    <button class="tab-btn" id="newsTabBtn" style="display:none;" onclick="showTab('news',this)">�� 發布官網更新新聞</button>
+    <button class="tab-btn act" onclick="showTab('stats',this)"> 數據統計與圖表</button>
+    <button class="tab-btn" onclick="showTab('welcome',this)"> 自動歡迎與離境</button>
+    <button class="tab-btn" onclick="showTab('shield',this)">️ 防禦規則與清零</button>
+    <button class="tab-btn" onclick="showTab('chat',this)">️ 全服訊息與刪除紀錄</button>
+    <button class="tab-btn" id="newsTabBtn" style="display:none;" onclick="showTab('news',this)"> 發布官網更新新聞</button>
   </div>
   <div id="p-stats">
     <div class="kpi-grid">
@@ -51,29 +51,29 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
       <div class="card"><div>退出人數 / 流失率</div><div class="kpi-val" style="color:#f87171;" id="kLeave">-</div></div>
     </div>
     <div class="chart-grid">
-      <div class="card"><h4 style="margin:0 0 8px;color:#93c5fd;">�� 每日發言趨勢折線圖</h4><canvas id="lineChart"></canvas></div>
-      <div class="card"><h4 style="margin:0 0 8px;color:#fbbf24;">�� 每日新增與退出人數柱狀圖</h4><canvas id="barChart"></canvas></div>
+      <div class="card"><h4 style="margin:0 0 8px;color:#93c5fd;"> 即時秒級發言累計折線圖（精確到秒）</h4><canvas id="lineChart"></canvas></div>
+      <div class="card"><h4 style="margin:0 0 8px;color:#fbbf24;"> 即時進出與動態柱狀圖（精確到秒）</h4><canvas id="barChart"></canvas></div>
     </div>
   </div>
   <div id="p-welcome" style="display:none;"><div class="card">
-    <h3 style="margin-top:0;color:#fbbf24;">�� 入境自動歡迎設定</h3>
+    <h3 style="margin-top:0;color:#fbbf24;"> 入境自動歡迎設定</h3>
     <div class="form-grid">
       <div><label>啟用歡迎</label><select id="wEn"><option value="1">啟用</option><option value="0">停用</option></select></div>
       <div><label>歡迎頻道 ID</label><input id="wCh"></div>
-      <div><label>卡片標題</label><input id="wTitle" placeholder="�� 歡迎加入"></div>
+      <div><label>卡片標題</label><input id="wTitle" placeholder=" 歡迎加入"></div>
       <div><label>附圖網址</label><input id="wImg" placeholder="https://..."></div>
     </div>
     <div style="margin-bottom:12px;"><label>歡迎內容（可用 {user} {server} {count}）</label><textarea id="wMsg" rows="2"></textarea></div>
-    <h3 style="color:#93c5fd;">�� 離境自動通報設定</h3>
+    <h3 style="color:#93c5fd;"> 離境自動通報設定</h3>
     <div class="form-grid">
       <div><label>啟用離境</label><select id="lEn"><option value="1">啟用</option><option value="0">停用</option></select></div>
       <div><label>離境頻道 ID</label><input id="lCh"></div>
       <div><label>離境訊息（可用 {user} {server}）</label><input id="lMsg"></div>
     </div>
-    <button class="btn" style="background:#10b981;color:#000;" onclick="saveWelcome()">�� 儲存歡迎與離境設定</button>
+    <button class="btn" style="background:#10b981;color:#000;" onclick="saveWelcome()"> 儲存歡迎與離境設定</button>
   </div></div>
   <div id="p-shield" style="display:none;"><div class="card">
-    <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0;color:#93c5fd;">��️ 防禦規則（初始清零）</h3><div><button class="btn" style="background:#334155;" onclick="clearShield()">全部清零</button> <button class="btn" onclick="saveShield()">儲存規則</button></div></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><h3 style="margin:0;color:#93c5fd;">️ 防禦規則（初始清零）</h3><div><button class="btn" style="background:#334155;" onclick="clearShield()">全部清零</button> <button class="btn" onclick="saveShield()">儲存規則</button></div></div>
     <div class="form-grid">
       <div><label>防禦日誌頻道 ID</label><input id="sLcid"></div>
       <div><label>防禦模式</label><select id="sMode"><option value="full">完全啟用</option><option value="owner">僅擁有者免疫</option><option value="off">停用</option></select></div>
@@ -84,13 +84,13 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
       <div><label>洗版次數</label><input type="number" id="sSMax" value="0"></div>
       <div><label>洗版秒數</label><input type="number" id="sSSec" value="0"></div>
     </div>
-    <h4 style="color:#fbbf24;">�� 本伺服器防禦日誌</h4><div id="sLogBox"></div>
+    <h4 style="color:#fbbf24;"> 本伺服器防禦日誌</h4><div id="sLogBox"></div>
   </div></div>
-  <div id="p-chat" style="display:none;"><div class="card"><h3 style="margin-top:0;color:#38bdf8;">��️ 全服訊息、機器人、公告與刪除紀錄</h3><input id="cKw" placeholder="搜尋關鍵字..." oninput="renderChat()" style="margin-bottom:10px;"><div id="cBox"></div></div></div>
-  <div id="p-news" style="display:none;"><div class="card"><h3 style="margin-top:0;color:#fbbf24;">�� 發布官網底部更新新聞（附圖）</h3>
+  <div id="p-chat" style="display:none;"><div class="card"><h3 style="margin-top:0;color:#38bdf8;">️ 全服訊息、機器人、公告與刪除紀錄</h3><input id="cKw" placeholder="搜尋關鍵字..." oninput="renderChat()" style="margin-bottom:10px;"><div id="cBox"></div></div></div>
+  <div id="p-news" style="display:none;"><div class="card"><h3 style="margin-top:0;color:#fbbf24;"> 發布官網底部更新新聞（附圖）</h3>
     <div class="form-grid"><div><label>標題</label><input id="nTitle"></div><div><label>標籤</label><input id="nTag" value="功能更新"></div><div><label>附圖網址</label><input id="nImg" placeholder="https://..."></div></div>
     <textarea id="nSum" rows="3" placeholder="更新內容說明..." style="margin-bottom:10px;"></textarea>
-    <button class="btn" style="background:#f59e0b;color:#000;" onclick="postNews()">�� 發布至官網底部</button>
+    <button class="btn" style="background:#f59e0b;color:#000;" onclick="postNews()"> 發布至官網底部</button>
   </div></div>
 </main>
 <script>
