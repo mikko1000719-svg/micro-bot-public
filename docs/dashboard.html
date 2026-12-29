@@ -123,10 +123,10 @@ function showTab(t,btn){['stats','welcome','shield','logs','chat','news'].forEac
 fetch('/api/me').then(r=>r.json()).then(d=>{
   if(!d.user){location.href='/api/login';return;}
   const av=d.user.avatar?`${AV_BASE}/avatars/${d.user.id}/${d.user.avatar}.png`:'';
-  userBox.innerHTML=`<div class="srv-icon">${av?`<img src="${av}" width="30">`:d.user.username[0]}</div><div><strong>${d.user.global_name||d.user.username}</strong><div style="font-size:11px;color:#34d399;">管理員已驗證</div></div>`;
+  userBox.innerHTML=`<div class="srv-icon">${av?`<img src="${av}" style="width:100%;height:100%;object-fit:cover;">`:d.user.username[0]}</div><div><strong>${d.user.global_name||d.user.username}</strong><div style="font-size:11px;color:#34d399;">管理員已驗證</div></div>`;
   if(d.user.id==="1198543512501768263") newsTabBtn.style.display="inline-block";
   if(!d.guilds.length){srvList.innerHTML='無可管理伺服器';return;}
-  srvList.innerHTML=d.guilds.map(g=>`<div class="srv-item" id="g-${g.id}" onclick="selectGuild('${g.id}','${g.name.replace(/'/g,"")}')"><div class="srv-icon">${g.icon?`<img src="${AV_BASE}/icons/${g.id}/${g.icon}.png" width="30">`:g.name[0]}</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">${g.name}</div></div>`).join('');
+  srvList.innerHTML=d.guilds.map(g=>`<div class="srv-item" id="g-${g.id}" onclick="selectGuild('${g.id}','${g.name.replace(/'/g,"")}')"><div class="srv-icon">${g.icon?`<img src="${AV_BASE}/icons/${g.id}/${g.icon}.png" style="width:100%;height:100%;object-fit:cover;">`:g.name[0]}</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">${g.name}</div></div>`).join('');
   selectGuild(d.guilds[0].id, d.guilds[0].name);
 });
 function selectGuild(id, name){
