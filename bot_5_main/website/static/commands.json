@@ -1,0 +1,690 @@
+{
+  "updated": "2026-11-25",
+  "bots": [
+    {
+      "id": "forms",
+      "name": "微國機器人 3.0 — 表單機器人",
+      "version": "3.0",
+      "emoji": "📝",
+      "desc": "入境申請表單與許可證核發：受理申請、AI 自動審核、核發入境許可證證書。",
+      "categories": {
+        "表單管理": [
+          {
+            "name": "申請表單",
+            "description": "在目前頻道張貼入境申請面板(含「填寫入境申請」按鈕,建議釘選)",
+            "usage": ""
+          },
+          {
+            "name": "表單設定",
+            "description": "設定申請表的審核頻道(AI 自動審核與人工審核結果會貼在這裡)",
+            "usage": ""
+          }
+        ],
+        "證書管理": [
+          {
+            "name": "查證",
+            "description": "以證書編號查詢入境許可證狀態(姓名、到期日、是否撤銷)",
+            "usage": ""
+          },
+          {
+            "name": "撤銷",
+            "description": "撤銷一張入境許可證:移除身分組並標記為撤銷",
+            "usage": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "customs",
+      "name": "微國機器人 4.0 — 海關機器人",
+      "version": "4.0",
+      "emoji": "🛂",
+      "desc": "海關入境審查：身分組、國家伺服器、黑名單與同步踢除，守護微國邊境。",
+      "categories": {
+        "入境管理": [
+          {
+            "name": "入境設定",
+            "description": "綁定海關伺服器:歡迎頻道、表單、表單頻道、紀錄頻道、身分組與主伺服器 ID",
+            "usage": ""
+          },
+          {
+            "name": "建設海關",
+            "description": "一鍵建立海關基礎設施:身分組、頻道分類、頻道與權限,並自動綁定海關設定",
+            "usage": ""
+          },
+          {
+            "name": "建設母伺服器接收區",
+            "description": "在主伺服器建立海關查驗區(分類、公告、查驗大廳)與海關人員、已入境、查驗中身分組",
+            "usage": ""
+          },
+          {
+            "name": "舊成員入籍",
+            "description": "把 2026-11-24 之前加入主伺服器的舊成員批次加入「已入境」身分組",
+            "usage": ""
+          },
+          {
+            "name": "未入境",
+            "description": "列出伺服器中尚未取得「已入境」身分組的成員名單",
+            "usage": ""
+          },
+          {
+            "name": "入境人數",
+            "description": "顯示入境統計:總人數、未入境、已入境、已認證遊客、到期中",
+            "usage": ""
+          },
+          {
+            "name": "發邀請",
+            "description": "建立一次性邀請(24 小時有效)並私訊給指定使用者",
+            "usage": ""
+          },
+          {
+            "name": "攔截",
+            "description": "立即踢出指定的未授權入境者(不用等 10 分鐘自動踢除)",
+            "usage": ""
+          },
+          {
+            "name": "放行",
+            "description": "取消指定成員的 10 分鐘自動踢除,允許其留在伺服器",
+            "usage": ""
+          }
+        ],
+        "國家管理": [
+          {
+            "name": "新增國家",
+            "description": "登記一個國家伺服器(機器人必須已加入該伺服器),供入境申請選擇",
+            "usage": ""
+          },
+          {
+            "name": "移除國家",
+            "description": "移除一個已登記的國家伺服器",
+            "usage": ""
+          },
+          {
+            "name": "國家清單",
+            "description": "列出所有已登記的國家伺服器與機器人是否仍在其中",
+            "usage": ""
+          }
+        ],
+        "人員管理": [
+          {
+            "name": "增加管理員",
+            "description": "授予使用者「海關人員」身分組(需管理員或海關人員身分)",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "移除管理員",
+            "description": "移除使用者的「海關人員」身分組(需管理員或海關人員身分)",
+            "usage": "需要管理員權限"
+          }
+        ],
+        "規則管理": [
+          {
+            "name": "海關規則發送",
+            "description": "發布或更新 #入境規則 的規則內容(若已有規則訊息則原地更新)",
+            "usage": ""
+          },
+          {
+            "name": "編輯規則",
+            "description": "原地編輯已發布的入境規則內容(每伺服器 60 秒冷卻一次)",
+            "usage": ""
+          },
+          {
+            "name": "查看規則",
+            "description": "查看目前儲存的入境規則內容(限管理員與海關人員)",
+            "usage": "需要管理員權限"
+          }
+        ],
+        "安全管理": [
+          {
+            "name": "黑名單",
+            "description": "管理不受歡迎名單:新增 add、移除 remove、列出 list",
+            "usage": ""
+          },
+          {
+            "name": "踢出同步",
+            "description": "立即同步主伺服器的封禁與黑名單,踢除海關伺服器中的對應成員",
+            "usage": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "weiguo",
+      "name": "微國機器人 5.0 — 微國機器人",
+      "version": "5.0",
+      "emoji": "🤖",
+      "desc": "全功能微國機器人：管理、遊戲、經濟、AI、音樂與微國特色系統，搭載 100+ 指令。",
+      "categories": {
+        "系統管理": [
+          {
+            "name": "generate_admin_code",
+            "description": "產生網站管理面板的登入驗證碼（僅機器人擁有者可用）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "增加管理員",
+            "description": "將成員加入機器人管理員名單（僅機器人擁有者／現任管理員可用）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "移除管理員",
+            "description": "將成員從機器人管理員名單移除（僅機器人擁有者／現任管理員可用）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "weiguosetup",
+            "description": "開啟防護系統的設定面板（管理伺服器權限）",
+            "usage": "需要管理員權限"
+          }
+        ],
+        "伺服器管理": [
+          {
+            "name": "mod_antibot",
+            "description": "開關反機器人自動偵測（僅伺服器管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "ban",
+            "description": "封禁用戶",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "mod_unban",
+            "description": "以使用者 ID 解除封禁（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_setchannel",
+            "description": "設定要使用的頻道（管理員，預設為目前頻道）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_check",
+            "description": "查看成員在目前頻道的關鍵權限",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "mod_create_channel",
+            "description": "建立新的文字頻道（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_create_role",
+            "description": "建立新的身分組（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_delete_channel",
+            "description": "刪除指定頻道（管理員，預設為目前頻道）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_delete_role",
+            "description": "刪除指定身分組（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_lock",
+            "description": "鎖定目前頻道（禁止 @everyone 發言）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "mod_unlock",
+            "description": "解鎖目前頻道（恢復 @everyone 發言）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "mod_server_lock",
+            "description": "鎖定全伺服器的文字頻道（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_server_unlock",
+            "description": "解除全伺服器頻道的鎖定（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "modlog",
+            "description": "查看管理日誌",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "mute",
+            "description": "禁言成員指定分鐘數（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "unmute",
+            "description": "解除成員的禁言（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_nick",
+            "description": "變更成員的暱稱（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "setpermanentnick",
+            "description": "設定成員的永久暱稱並自動鎖定（需「管理成員」權限）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "mod_nuke",
+            "description": "重建目前頻道（複製後刪除原頻道，需伺服器管理員權限並二次確認）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "role_add",
+            "description": "給成員新增身分組（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "role_remove",
+            "description": "移除成員的身分組（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_slowmode",
+            "description": "設定目前頻道緩速模式（管理員，0-21600 秒）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_vcdeafen",
+            "description": "將語音頻道中的成員設為拒聽或取消拒聽（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "vckick",
+            "description": "將用戶踢出語音頻道",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "mod_vcmove",
+            "description": "將語音頻道中的成員移動到其他語音頻道（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_vcmute",
+            "description": "將語音頻道中的成員靜音或取消靜音（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "mod_warn",
+            "description": "向成員發送警告私訊（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "whitelist_add",
+            "description": "添加用戶到白名單",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "whitelist_remove",
+            "description": "從白名單移除用戶",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "whitelist_list",
+            "description": "查看白名單",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "頻道工具": [
+          {
+            "name": "clear",
+            "description": "刪除頻道中最近 1-100 則訊息",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "embed",
+            "description": "發送自訂嵌入訊息（Embed）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "slowmode",
+            "description": "設定目前頻道的緩速模式（0-21600 秒）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "遊戲娛樂": [
+          {
+            "name": "gomoku",
+            "description": "玩五子棋（標準 15x15 棋盤，連成五子獲勝）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_balloon",
+            "description": "與對手輪流戳氣球，戳爆的人輸的對戰小遊戲",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_cardduel",
+            "description": "與對手各抽一張卡比點數（1-13），點數大的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_coinflip",
+            "description": "與對手選正反面後擲硬幣，猜對的人獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_destinywheel",
+            "description": "與對手轉命運輪盤比點數（1-1000），點數高的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_dice",
+            "description": "與對手各擲骰子（1-100），點數大的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_dicerps",
+            "description": "與對手各擲骰子（1-50），點數大的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_draw",
+            "description": "與對手各抽一支籤，籤等級高的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_fistwheel",
+            "description": "與對手隨機比剪刀石頭布決勝負的對戰小遊戲",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_fortune",
+            "description": "與對手比運氣值（1-100），分數高的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_gacha",
+            "description": "與對手各抽一張卡（N/R/SR/SSR），稀有度高的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_ghostcard",
+            "description": "與對手輪流抽卡，抽到鬼牌的人輸的對戰小遊戲",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_lottery",
+            "description": "與對手各抽一組四位數號碼，數字大的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_lucky",
+            "description": "與對手輪流摘幸運草（1~5），踩中陷阱的人輸",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_numberwar",
+            "description": "與對手各抽一個數字（1-100），數字大的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_password",
+            "description": "與對手輪流猜 1-100 的數字，猜中目標的人輸",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_poke",
+            "description": "與對手輪流戳箱子，戳中陷阱的人輸的對戰小遊戲",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_rangeguess",
+            "description": "與對手輪流抽數字逼近目標（1-50），猜中的人輸",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_reaction",
+            "description": "隨機倒數後比反應速度，先點按鈕的人獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_roulette",
+            "description": "俄羅斯輪盤：與對手輪流扣板機，中彈的人輸",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_rps",
+            "description": "與對手玩剪刀石頭布的對戰小遊戲",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_superwheel",
+            "description": "與對手轉超級轉盤比點數（50-500），點數高的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_tictactoe",
+            "description": "與對手玩井字棋（圈叉）的對戰小遊戲",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_vault",
+            "description": "與對手輪流開保險箱（25% 成功率），開啟的人獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_wheel",
+            "description": "與對手轉輪盤比點數（10-100），點數高的獲勝",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "play_custom",
+            "description": "簡單對戰：雙方按下按鈕後比隨機點數（1-10）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "體育資訊": [
+          {
+            "name": "baseball",
+            "description": "棒球模擬遊戲：預測下一個打席的結果（⚠️ 模擬數據，非真實比賽）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "baseball_record",
+            "description": "查看你的棒球模擬遊戲戰績",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "cpbl",
+            "description": "中職比分說明（真實比分請看官方網站）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "ptt",
+            "description": "PTT 棒球版連結",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "earthquake",
+            "description": "查詢最近的有感地震報告（交通部中央氣象署）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "AI 功能": [
+          {
+            "name": "ai",
+            "description": "與 AI 進行對話",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "經濟與等級": [
+          {
+            "name": "add_shop_item",
+            "description": "新增商品到商店（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "buy_item",
+            "description": "購買商店中的商品",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "add_stock",
+            "description": "新增虛擬股票（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "remove_stock",
+            "description": "移除虛擬股票（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "stock_market",
+            "description": "查看虛擬股市；管理員可調整漲跌百分比",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "rank",
+            "description": "查看你的等級與經驗值",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "音樂": [
+          {
+            "name": "play",
+            "description": "播放 SoundCloud 音樂（自動加入你的語音頻道）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "社群互動": [
+          {
+            "name": "announce",
+            "description": "發送公告到指定頻道（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "optout",
+            "description": "切換是否接收機器人的廣播私訊",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "broadcast",
+            "description": "向全伺服器成員發送廣播私訊（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "set_farewell",
+            "description": "設定成員離開時的告別訊息頻道（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "test_farewell",
+            "description": "測試告別訊息（可指定成員）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "set_welcome",
+            "description": "設定新成員加入時的歡迎頻道（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "poll",
+            "description": "建立可點按按鈕投票的意見調查",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "report",
+            "description": "建立私密客服頻道並通知管理員",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "close_ticket",
+            "description": "關閉並刪除目前的客服頻道",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "linkgroup",
+            "description": "將此頻道加入指定的跨伺服器群組（1-10）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "unlinkgroup",
+            "description": "將此頻道退出指定的跨伺服器群組",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "系統維護": [
+          {
+            "name": "setupaudit",
+            "description": "為每個頻道建立日誌頻道並自動記錄訊息（管理員）",
+            "usage": "需要管理員權限"
+          },
+          {
+            "name": "setupstats",
+            "description": "建立顯示即時成員人數的統計頻道",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "serverinfo",
+            "description": "伺服器資訊",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "env_check",
+            "description": "檢查機器人執行環境（是否部署於 Render）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "keepalive",
+            "description": "診斷 24 小時保活系統狀態（任務、HTTP 與延遲）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "微國特色": [
+          {
+            "name": "passport",
+            "description": "顯示你的虛擬護照（頭像、護照號碼與加入日期）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ],
+        "實用工具": [
+          {
+            "name": "asciitext",
+            "description": "將英文字轉成特殊符號藝術字（最多 15 字）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "avatar",
+            "description": "顯示成員的頭像",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "calc",
+            "description": "計算數學運算式（支援 + - * / 與括號）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "choose",
+            "description": "從多個選項中隨機選一個",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "remind",
+            "description": "在指定分鐘數後提醒你（1-1440）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "useravatar",
+            "description": "顯示成員頭像的放大圖與連結",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "ping",
+            "description": "顯示機器人的延遲（ms）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          },
+          {
+            "name": "dice",
+            "description": "擲一顆六面骰（1-6）",
+            "usage": "大部分指令可直接使用，對戰類需指定對手"
+          }
+        ]
+      }
+    }
+  ]
+}

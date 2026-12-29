@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>微國機器人家族 — 官方網站</title>
+<meta name="description" content="微國機器人家族官方網站：表單機器人 3.0、海關機器人 4.0、微國機器人 5.0 的完整指令總覽。">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a class="nav-logo" href="#home"><span class="logo-icon">🏛️</span><span class="logo-text">微國機器人家族</span></a>
+    <ul class="nav-menu" id="navMenu">
+      <li><a href="#home">首頁</a></li>
+      <li><a href="#commands">指令總覽</a></li>
+      <li><a href="#about">關於與設定</a></li>
+    </ul>
+    <button class="nav-toggle" id="navToggle" aria-label="選單">☰</button>
+  </div>
+</nav>
+
+<section id="home" class="hero">
+  <div class="hero-inner">
+    <p class="hero-badge">MIKRONATION OF WEIGUO</p>
+    <h1 class="hero-title">微國機器人家族</h1>
+    <p class="hero-sub">一套完整的微國出入境與社群系統：從申請、審核、證書到入境與查驗，由三隻機器人接力守護你的微國。</p>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-num" id="statTotal">—</span><span class="stat-label">總指令數</span></div>
+      <div class="stat"><span class="stat-num">3</span><span class="stat-label">機器人</span></div>
+      <div class="stat"><span class="stat-num" id="statCats">—</span><span class="stat-label">指令分類</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">三隻機器人</h2>
+    <p class="section-sub">各司其職，串起完整的微國出入境流程</p>
+    <div class="bot-cards" id="botCards"></div>
+  </div>
+</section>
+
+<section class="section section-flow">
+  <div class="container">
+    <h2 class="section-title">出入境流程</h2>
+    <p class="section-sub">從遞交申請到正式入籍，五個步驟一站完成</p>
+    <div class="flow-steps">
+      <div class="flow-step"><span class="flow-icon">📝</span><h3>申請</h3><p>在表單頻道點「填寫入境申請」，送出基本資料</p></div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-step"><span class="flow-icon">🔍</span><h3>審核</h3><p>AI 自動初審 + 人工複審，結果公告於審核頻道</p></div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-step"><span class="flow-icon">📜</span><h3>證書</h3><p>核發入境許可證（證書編號 WN-XXXXXX）</p></div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-step"><span class="flow-icon">🛂</span><h3>入境</h3><p>海關核發身分組，主伺服器成員免審查直接入境</p></div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-step"><span class="flow-icon">✅</span><h3>查驗</h3><p>持證書於查驗大廳核對後入籍，享受微國公民權</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="commands" class="section">
+  <div class="container">
+    <h2 class="section-title">指令總覽</h2>
+    <p class="section-sub">完整收錄三隻機器人的所有斜線指令，即時搜尋</p>
+    <div class="search-box">
+      <span class="search-icon">🔎</span>
+      <input type="text" id="cmdSearch" placeholder="搜尋指令名稱、說明或分類…" autocomplete="off">
+    </div>
+    <div class="filter-row" id="botFilter"></div>
+    <div class="filter-row chips" id="catFilter"></div>
+    <p class="result-count" id="resultCount"></p>
+    <div id="cmdList"></div>
+    <p class="empty-msg" id="emptyMsg" hidden>找不到符合的指令，試試其他關鍵字。</p>
+  </div>
+</section>
+
+<section id="about" class="section">
+  <div class="container">
+    <h2 class="section-title">關於與設定</h2>
+    <p class="section-sub">管理員部署與維運資訊</p>
+    <div class="about-grid">
+      <div class="about-card">
+        <h3>🔐 環境變數</h3>
+        <p>管理員部署機器人時需設定的關鍵環境變數：</p>
+        <table class="env-table">
+          <tr><th>變數</th><th>用途</th></tr>
+          <tr><td><code>CWA_API_KEY</code> / <code>EXPTECH_API_KEY</code></td><td>中央氣象署與 ExpTech 地震資料 API 金鑰（/earthquake 指令用）</td></tr>
+          <tr><td><code>GEMINI_KEYS</code></td><td>Google Gemini API 金鑰（頻道 AI 對話用，可填多組以備援）</td></tr>
+          <tr><td><code>GEMINI_DM_KEYS</code></td><td>私訊 AI 對話專用金鑰（與頻道金鑰分離，便於限流）</td></tr>
+          <tr><td><code>DISCORD_TOKEN</code></td><td>各機器人的 Discord 權杖（含 3.0／4.0 各自的 TOKEN）</td></tr>
+        </table>
+        <p class="note">⚠️ 金鑰僅存放於伺服器環境變數，切勿寫入程式碼或上傳 GitHub。</p>
+      </div>
+      <div class="about-card">
+        <h3>🔗 相關連結</h3>
+        <ul class="link-list">
+          <li><a href="#" class="link-item">邀請微國機器人 5.0（連結待補）</a></li>
+          <li><a href="#" class="link-item">微國 Discord 伺服器（連結待補）</a></li>
+          <li><a href="#" class="link-item">GitHub：micro-bot（連結待補）</a></li>
+          <li><a href="#" class="link-item">GitHub：micro-bot-customs（連結待補）</a></li>
+        </ul>
+        <h3>🛠️ 網站維護</h3>
+        <p>本站為純靜態網頁，由機器人內建的網頁伺服器直接提供，無需額外依賴。指令資料存放於 <code>commands.json</code>，日後新增指令只需更新該檔案。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>🏛️ 微國機器人家族 · 3.0 表單 ｜ 4.0 海關 ｜ 5.0 微國</p>
+  <p class="footer-small">© 2026 微國 · 本站由機器人內建伺服器提供</p>
+</footer>
+<script src="/static/script.js"></script>
+</body>
+</html>
