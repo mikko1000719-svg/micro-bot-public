@@ -71,5 +71,6 @@ class AntiSpam(commands.Cog):
                 logger.exception("Unable to send anti-raid alert: guild_id=%s", member.guild.id)
 
 async def setup(bot):
+    return  # off
     return  # disabled
     await bot.add_cog(AntiSpam(bot))

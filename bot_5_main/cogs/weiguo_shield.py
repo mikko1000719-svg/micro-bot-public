@@ -87,5 +87,6 @@ class WeiGuoShield(commands.Cog):
             await interaction.response.send_message("❌ 你需要「管理伺服器」權限才能使用防護面板。", ephemeral=True)
 
 async def setup(bot):
+    return  # off
     return  # disabled
     await bot.add_cog(WeiGuoShield(bot))
