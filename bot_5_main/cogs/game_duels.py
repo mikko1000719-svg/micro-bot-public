@@ -527,6 +527,21 @@ class TicTacToeButton(discord.ui.Button):
             return
 
         view.current = view.other(view.current)
+        if getattr(view.current, "bot", False):
+            empties = [c for c in view.children if isinstance(c, TicTacToeButton) and not c.disabled]
+            if empties:
+                pick = next((b for b in empties if b.x == 1 and b.y == 1), random.choice(empties))
+                pick.label = "O"
+                pick.style = discord.ButtonStyle.success
+                pick.disabled = True
+                view.board[pick.y][pick.x] = 2
+                if view.check_winner() is not None:
+                    view.end()
+                    return await interaction.response.edit_message(content=f"�� **井字棋結束！** {view.p2.mention} 連成三格獲勝！", view=view)
+                if view.is_tie():
+                    view.end()
+                    return await interaction.response.edit_message(content="�� **井字棋結束！** 棋盤已滿，平手！", view=view)
+                view.current = view.p1
         mark = "X" if view.current.id == view.p1.id else "O"
         await interaction.response.edit_message(content=f"🎮 **井字棋**\n輪到 {view.current.mention}（{mark}）", view=view)
 
