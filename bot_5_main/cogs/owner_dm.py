@@ -38,7 +38,7 @@ class OwnerDM(commands.Cog):
         self.latest_error = f"🛑 Error: {error_msg}"
 
     @commands.Cog.listener()
-    async def on_message(self, message: discord.Message):
+    async def _disabled_on_message(self, message: discord.Message):
         # BotMessage
         if message.author.bot:
             return
