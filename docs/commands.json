@@ -941,5 +941,230 @@
     "params": [
       "member"
     ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_cardduel",
+    "desc": "與對手各抽一張卡比點數（1-13），點數大的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_dice",
+    "desc": "與對手各擲骰子（1-100），點數大的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_dicerps",
+    "desc": "與對手各擲骰子（1-50），點數大的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_destinywheel",
+    "desc": "與對手轉命運輪盤比點數（1-1000），點數高的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_fortune",
+    "desc": "與對手比運氣值（1-100），分數高的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_lottery",
+    "desc": "與對手各抽一組四位數號碼，數字大的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_numberwar",
+    "desc": "與對手各抽一個數字（1-100），數字大的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_superwheel",
+    "desc": "與對手轉超級轉盤比點數（50-500），點數高的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_wheel",
+    "desc": "與對手轉輪盤比點數（10-100），點數高的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_draw",
+    "desc": "與對手各抽一支籤，籤等級高的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_gacha",
+    "desc": "與對手各抽一張卡（N/R/SR/SSR），稀有度高的獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_custom",
+    "desc": "簡單對戰：雙方按下按鈕後比隨機點數（1-10）（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_balloon",
+    "desc": "與對手輪流戳氣球，戳爆的人輸的對戰小遊戲（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_ghostcard",
+    "desc": "與對手輪流抽卡，抽到鬼牌的人輸的對戰小遊戲（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_poke",
+    "desc": "與對手輪流戳箱子，戳中陷阱的人輸的對戰小遊戲（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_lucky",
+    "desc": "與對手輪流摘幸運草（1~5），踩中陷阱的人輸（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_roulette",
+    "desc": "俄羅斯輪盤：與對手輪流扣板機，中彈的人輸（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_rps",
+    "desc": "與對手玩剪刀石頭布的對戰小遊戲（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_fistwheel",
+    "desc": "與對手隨機比剪刀石頭布決勝負的對戰小遊戲（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_coinflip",
+    "desc": "與對手選正反面後擲硬幣，猜對的人獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_vault",
+    "desc": "與對手輪流開保險箱（25% 成功率），開啟的人獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_password",
+    "desc": "與對手輪流猜 1-100 的數字，猜中目標的人輸（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_rangeguess",
+    "desc": "與對手輪流抽數字逼近目標（1-50），猜中的人輸（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_reaction",
+    "desc": "隨機倒數後比反應速度，先點按鈕的人獲勝（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
+  },
+  {
+    "bot": "微國機器人",
+    "cat": "遊戲娛樂",
+    "name": "/play_tictactoe",
+    "desc": "與對手玩井字棋（OX，先連成三格者勝）（支援微國機器人 5.0 AI 對戰）",
+    "params": [
+      "opponent"
+    ]
   }
 ]

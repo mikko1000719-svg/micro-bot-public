@@ -110,6 +110,15 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
 
   <div id="p-logs" style="display:none;"><div class="card"><h3> 本伺服器獨立防禦日誌（精確到秒）</h3><div id="sLogBox"></div></div></div>
   <div id="p-chat" style="display:none;"><div class="card"><h3>️ 全服訊息、機器人、公告與刪除紀錄（精確到秒）</h3><input id="cKw" placeholder="搜尋關鍵字、人名或輸入：已刪除 / 機器人 / 公告..." oninput="renderChat()" style="margin-bottom:10px;"><div id="cBox"></div></div></div>
+  <div id="p-newssync" style="display:none;"><div class="card">
+    <h3 style="margin-top:0;color:#38bdf8;">�� 各微國新聞聯播匯流頻道設定（自動收錄附圖、影片與AI過濾玩笑）</h3>
+    <p class="desc">設定本伺服器的中央新聞匯流頻道 ID，只要其他微國公告追蹤推播至此頻道，系統即自動收錄上官網公報區。</p>
+    <div class="form-grid">
+      <div><label>聯播新聞頻道 ID</label><input id="ncId" placeholder="請輸入接收各國公告的頻道 ID"></div>
+      <div><label>AI 玩笑/水文公告處理</label><select id="ncJoke"><option value="0">自動過濾玩笑公告（僅收錄正式國家公報）</option><option value="1">全部收錄並標記趣聞標籤</option></select></div>
+    </div>
+    <button class="btn" style="background:#38bdf8;color:#000;margin-top:10px;" onclick="saveNc()">�� 儲存聯播頻道設定</button>
+  </div></div>
   <div id="p-news" style="display:none;"><div class="card"><h3> 發布官網底部更新新聞（附圖）</h3>
     <div class="form-grid"><div><label>標題</label><input id="nTitle"></div><div><label>標籤</label><input id="nTag" value="功能更新"></div><div><label>附圖網址</label><input id="nImg" placeholder="https://..."></div></div>
     <textarea id="nSum" rows="3" placeholder="更新內容說明..." style="margin-bottom:10px;"></textarea>
@@ -119,14 +128,14 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
 <script>
 let curGid="";window._allGuilds=[], chatData=[], wl=[], lChart=null, bChart=null;
 const AV_BASE = "https://cdn.discordapp.com";
-function showTab(t,btn){['stats','welcome','shield','logs','chat','news'].forEach(x=>document.getElementById('p-'+x).style.display=x===t?'block':'none');document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('act'));btn.classList.add('act');}
+function showTab(t,btn){['stats','welcome','shield','logs','chat','newssync','news'].forEach(x=>document.getElementById('p-'+x).style.display=x===t?'block':'none');document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('act'));btn.classList.add('act');}
 fetch('/api/me').then(r=>r.json()).then(d=>{
   if(!d.user){location.href='/api/login';return;}
   const av=d.user.avatar?`/api/img?u=${encodeURIComponent(AV_BASE+"/avatars/"+d.user.id+"/"+d.user.avatar+".png")}`:'';
   userBox.innerHTML=`<div class="srv-icon">${av?`<img src="${av}" style="width:100%;height:100%;object-fit:cover;">`:d.user.username[0]}</div><div><strong>${d.user.global_name||d.user.username}</strong><div style="font-size:11px;color:#34d399;">管理員已驗證</div></div>`;
   if(d.user.id==="1198543512501768263") newsTabBtn.style.display="inline-block";
   if(!d.guilds.length){srvList.innerHTML='無可管理伺服器';return;}
-  window._allGuilds=d.guilds;srvList.innerHTML=d.guilds.map(g=>`<div class="srv-item" id="g-${g.id}" onclick="selectGuild('${g.id}','${g.name.replace(/'/g,"")}')"><div class="srv-icon">${g.icon?`<img src="/api/img?u=${encodeURIComponent(AV_BASE+"/icons/"+g.id+"/"+g.icon+".png")}" style="width:100%;height:100%;object-fit:cover;">`:g.name[0]}</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">${g.name}</div></div>`).join('');
+  window._allGuilds=d.guilds;srvList.innerHTML=d.guilds.map(g=>`<div class="srv-item" id="g-${g.id}" onclick="selectGuild('${g.id}','${g.name.replace(/'/g,"")}')"><div class="srv-icon">${g.icon?`<img src="/api/img?u=${encodeURIComponent(AV_BASE+"/icons/"+g.id+"/"+g.icon+".png")}" style="width:100%;height:100%;object-fit:cover;">`:g.name[0]}</div><div style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">${g.name}</div>${g.hasBot===false?`<a href="https://discord.com/oauth2/authorize?client_id=1534901582057963560&permissions=8&scope=bot%20applications.commands&guild_id=${g.id}" target="_blank" onclick="event.stopPropagation()" style="background:#5865F2;color:#fff;font-size:11px;padding:3px 7px;border-radius:4px;text-decoration:none;flex-shrink:0;">➕ 邀請</a>`:""}</div>`).join('');
   selectGuild(d.guilds[0].id, d.guilds[0].name);
 });
 function selectGuild(id, name){
@@ -162,4 +171,5 @@ function renderWl(){wlBox.innerHTML=wl.length?wl.map((x,i)=>`<div class="row"><s
 function renderChat(){const kw=(cKw.value||'').toLowerCase();const ls=chatData.filter(x=>(x.ch+x.author+x.tag+x.content).toLowerCase().includes(kw));cBox.innerHTML=ls.length?ls.map(x=>{const col=x.tag==='已刪除'?'#ef4444':(x.tag==='公告'?'#f59e0b':(x.tag==='機器人'?'#38bdf8':'#34d399'));return `<div class="row" style="flex-direction:column;align-items:flex-start;"><div><span style="color:${col};font-weight:bold;">[${x.tag}]</span> #${x.ch} ｜ <strong>${x.author}</strong> <small style="color:#64748b">(${x.ts})</small></div><div style="margin-top:4px;">${x.content}</div></div>`;}).join(''):'<div class="row">尚無紀錄</div>';}
 function postNews(){fetch('/api/news',{method:'POST',body:JSON.stringify({title:nTitle.value,tag:nTag.value,docNo:nDoc.value,dept:nDept.value,author:nAuthor.value,img:nImg.value,summary:nSum.value,body:nBody.value})}).then(()=>{alert('已發布至官網底部！');nTitle.value='';nImg.value='';nSum.value='';});}
 setInterval(()=>{if(curGid&&document.getElementById("p-stats").style.display!=="none")selectGuild(curGid,curTitle.textContent.replace("正在管理：",""));},60000);
+function saveNc(){if(!ncId.value.trim())return alert('請先輸入聯播頻道 ID');fetch('/api/news_channel/'+curGid,{method:'POST',body:JSON.stringify({channelId:ncId.value.trim(),allowJoke:ncJoke.value})}).then(()=>alert('✅ 已儲存本伺服器的各國新聞聯播頻道設定！'));}
 </script></body></html>
