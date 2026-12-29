@@ -21,7 +21,7 @@ label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}input,se
 <main><div class="top">
 <div style="flex:1"><label>伺服器 ID</label><input id="gid" placeholder="請輸入伺服器 ID" onchange="load()"></div>
 <div style="flex:1"><label>防禦日誌頻道 ID</label><input id="lcid" placeholder="請輸入日誌頻道 ID"></div>
-<div><button class="btn" style="background:#334155" onclick="zero()">全部清零</button> <button class="btn" onclick="save()">儲存設定</button></div>
+<div><button class="btn" style="background:#334155" onclick="zero(true)">全部清零</button> <button class="btn" onclick="save()">儲存設定</button></div>
 </div>
 <div id="sec-r">
 <div class="card"><h3>通用與加入機器人防禦</h3><div class="grid">
@@ -49,11 +49,11 @@ label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}input,se
 <div id="wBox"></div></div></div>
 </main><script>
 let wl=[], logs=[];
-function tab(n,b){['r','l','w'].forEach(x=>document.getElementById('sec-'+x).style.display=x===n?'block':'none');document.querySelectorAll('.nav').forEach(x=>x.classList.remove('act'));b.classList.add('act');if(n==='l')load();if(n==='w')drawW();const lg=localStorage.getItem("last_gid");if(lg){gid.value=lg;load();}}
-function zero(){minD.value=0;pMax.value=0;pSec.value=0;sMax.value=0;sSec.value=0;cMax.value=0;dCh.value=0;kMax.value=0;nSec.value=0;wl=[];drawW();const lg=localStorage.getItem("last_gid");if(lg){gid.value=lg;load();}}
+function tab(n,b){['r','l','w'].forEach(x=>document.getElementById('sec-'+x).style.display=x===n?'block':'none');document.querySelectorAll('.nav').forEach(x=>x.classList.remove('act'));b.classList.add('act');if(n==='l')load();if(n==='w')drawW();const lg=sessionStorage.getItem("tab_gid");if(lg){gid.value=lg;load();}}
+function zero(){minD.value=0;pMax.value=0;pSec.value=0;sMax.value=0;sSec.value=0;cMax.value=0;dCh.value=0;kMax.value=0;nSec.value=0;wl=[];drawW();const lg=sessionStorage.getItem("tab_gid");if(lg){gid.value=lg;load();}}
 function save(){const id=gid.value.trim();if(!id)return alert('請輸入伺服器 ID');const d={guildId:id,logChannelId:lcid.value.trim(),mode:mode.value,botGuard:botG.value,minDays:+minD.value,actPing:actP.value,pingMax:+pMax.value,pingSec:+pSec.value,actSpam:actS.value,spamMax:+sMax.value,spamSec:+sSec.value,charMax:+cMax.value,actNuke:actN.value,delCh:+dCh.value,kickMax:+kMax.value,nukeSec:+nSec.value,whitelist:wl};fetch('/api/guild/'+id,{method:'POST',body:JSON.stringify(d)}).then(()=>{alert('已儲存');load();});}
-function load(){const id=gid.value.trim();if(!id)return;localStorage.setItem("last_gid",id);fetch('/api/guild/'+id).then(r=>r.json()).then(res=>{logs=res.logs||[];lBox.innerHTML=logs.length?logs.map(x=>`<div class="row"><span>${x}</span></div>`).join(''):'<div class="row">目前尚無日誌</div>';if(!res.config)return zero();const d=res.config;lcid.value=d.logChannelId||'';mode.value=d.mode||'full';botG.value=d.botGuard||'off';minD.value=d.minDays||0;actP.value=d.actPing||'ban';pMax.value=d.pingMax||0;pSec.value=d.pingSec||0;actS.value=d.actSpam||'ban';sMax.value=d.spamMax||0;sSec.value=d.spamSec||0;cMax.value=d.charMax||0;actN.value=d.actNuke||'ban';dCh.value=d.delCh||0;kMax.value=d.kickMax||0;nSec.value=d.nukeSec||0;wl=d.whitelist||[];drawW();const lg=localStorage.getItem("last_gid");if(lg){gid.value=lg;load();}});}
-function addW(){if(wIn.value.trim()){wl.push(wIn.value.trim());wIn.value='';drawW();const lg=localStorage.getItem("last_gid");if(lg){gid.value=lg;load();}}}
+function load(){const id=gid.value.trim();if(!id)return;sessionStorage.setItem("tab_gid",id);fetch('/api/guild/'+id).then(r=>r.json()).then(res=>{logs=res.logs||[];lBox.innerHTML=logs.length?logs.map(x=>`<div class="row"><span>${x}</span></div>`).join(''):'<div class="row">目前尚無日誌</div>';if(!res.config)return zero();const d=res.config;lcid.value=d.logChannelId||'';mode.value=d.mode||'full';botG.value=d.botGuard||'off';minD.value=d.minDays||0;actP.value=d.actPing||'ban';pMax.value=d.pingMax||0;pSec.value=d.pingSec||0;actS.value=d.actSpam||'ban';sMax.value=d.spamMax||0;sSec.value=d.spamSec||0;cMax.value=d.charMax||0;actN.value=d.actNuke||'ban';dCh.value=d.delCh||0;kMax.value=d.kickMax||0;nSec.value=d.nukeSec||0;wl=d.whitelist||[];drawW();const lg=sessionStorage.getItem("tab_gid");if(lg){gid.value=lg;load();}});}
+function addW(){if(wIn.value.trim()){wl.push(wIn.value.trim());wIn.value='';drawW();const lg=sessionStorage.getItem("tab_gid");if(lg){gid.value=lg;load();}}}
 function drawW(){wBox.innerHTML=wl.length?wl.map((x,i)=>`<div class="row"><span>${x}</span><button class="btn" style="background:#ef4444;padding:2px 8px" onclick="wl.splice(${i},1);drawW()">移除</button></div>`).join(''):'<div class="row">白名單為空</div>';}
-drawW();const lg=localStorage.getItem("last_gid");if(lg){gid.value=lg;load();}
+drawW();const lg=sessionStorage.getItem("tab_gid");if(lg){gid.value=lg;load();}
 </script></body></html>
