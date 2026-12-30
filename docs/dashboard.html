@@ -38,6 +38,15 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
 </aside>
 <main>
   <h2 id="curTitle" style="margin:0 0 12px;color:var(--gold);">請從左側選擇伺服器</h2>
+  <div id="hubBox" style="display:none;background:#10192b;border:1px solid #38bdf8;border-radius:10px;padding:18px;margin-bottom:18px;">
+    <h3 style="margin:0 0 6px;color:#38bdf8;">�� 中央新聞匯流總署設定（伺服器 ID: 1587752047652905035）</h3>
+    <p style="margin:0 0 12px;color:#94a3b8;font-size:13px;">機器人已自動為本服建立 1～500 號聯播頻道，全服所有頻道之跨服公告追蹤推播皆會自動收錄至官網。</p>
+    <div class="form-grid">
+      <div><label>AI 玩笑／水文公告過濾</label><select id="hbJoke"><option value="0">自動過濾玩笑公告（不登上官網）</option><option value="1">允許收錄並標記趣聞雜談</option></select></div>
+      <div><label>娛樂與社群新聞收錄</label><select id="hbEnt"><option value="1">開啟收錄（標記 �� 娛樂與社群）</option><option value="0">關閉娛樂新聞收錄</option></select></div>
+    </div>
+    <button class="btn" style="background:#38bdf8;color:#000;" onclick="saveHub()">�� 儲存中央新聞總署設定</button>
+  </div>
   <div class="tabs">
     <button class="tab-btn act" onclick="showTab('stats',this)"> 數據統計與秒級圖表</button>
     <button class="tab-btn" onclick="showTab('welcome',this)"> 自動歡迎與離境</button>
@@ -139,7 +148,7 @@ fetch('/api/me').then(r=>r.json()).then(d=>{
   selectGuild(d.guilds[0].id, d.guilds[0].name);
 });
 function selectGuild(id, name){
-  curGid=id; curTitle.textContent="正在管理："+name;
+  curGid=id;hubBox.style.display=(id==='1587752047652905035')?'block':'none'; curTitle.textContent="正在管理："+name;
   document.querySelectorAll('.srv-item').forEach(x=>x.classList.remove('act'));
   const el=document.getElementById('g-'+id); if(el)el.classList.add('act');const gObj=(window._allGuilds||[]).find(x=>x.id===id);if(gObj&&gObj.hasBot===false){curTitle.innerHTML=`正在檢視：${name} <a href="https://discord.com/oauth2/authorize?client_id=1534901582057963560&permissions=8&scope=bot%20applications.commands&guild_id=${id}" target="_blank" style="background:#5865F2;color:#fff;font-size:13px;padding:5px 12px;border-radius:6px;text-decoration:none;margin-left:10px;">➕ 機器人尚未進駐，點此一鍵邀請</a>`;return;}
   fetch('/api/stats/'+id).then(r=>r.json()).then(s=>{
@@ -152,7 +161,7 @@ function selectGuild(id, name){
       if(bChart)bChart.destroy();
       bChart=new Chart(barChart,{type:'bar',data:{labels,datasets:[{label:'新增人數',data:joins,backgroundColor:'#34d399'},{label:'退出人數',data:leaves,backgroundColor:'#f87171'}]}});
     }
-    const w=s.welcome||{}; wEn.value=w.wEnabled??"0"; wCh.value=w.wCh||""; wTitle.value=w.wTitle||""; wImg.value=w.wImg||""; wMsg.value=w.wMsg||"";
+    const hb=s.newsHub||{};hbJoke.value=hb.allowJoke??'0';hbEnt.value=hb.allowEnt??'1';const w=s.welcome||{}; wEn.value=w.wEnabled??"0"; wCh.value=w.wCh||""; wTitle.value=w.wTitle||""; wImg.value=w.wImg||""; wMsg.value=w.wMsg||"";
     lEn.value=w.lEnabled??"0"; lCh.value=w.lCh||""; lMsg.value=w.lMsg||"";
     const c=s.config||{}; sLcid.value=c.logChannelId||""; sMode.value=c.mode||"full"; sBotG.value=c.botGuard||"off"; sMinD.value=c.minDays||0;
     sActP.value=c.actPing||"ban"; sPMax.value=c.pingMax||0; sPSec.value=c.pingSec||0;
@@ -172,4 +181,5 @@ function renderChat(){const kw=(cKw.value||'').toLowerCase();const ls=chatData.f
 function postNews(){fetch('/api/news',{method:'POST',body:JSON.stringify({title:nTitle.value,tag:nTag.value,docNo:nDoc.value,dept:nDept.value,author:nAuthor.value,img:nImg.value,summary:nSum.value,body:nBody.value})}).then(()=>{alert('已發布至官網底部！');nTitle.value='';nImg.value='';nSum.value='';});}
 setInterval(()=>{if(curGid&&document.getElementById("p-stats").style.display!=="none")selectGuild(curGid,curTitle.textContent.replace("正在管理：",""));},60000);
 function saveNc(){if(!ncId.value.trim())return alert('請先輸入聯播頻道 ID');fetch('/api/news_channel/'+curGid,{method:'POST',body:JSON.stringify({channelId:ncId.value.trim(),allowJoke:ncJoke.value})}).then(()=>alert('✅ 已儲存本伺服器的各國新聞聯播頻道設定！'));}
+function saveHub(){fetch('/api/news_hub/'+curGid,{method:'POST',body:JSON.stringify({allowJoke:hbJoke.value,allowEnt:hbEnt.value})}).then(()=>alert('✅ 已儲存中央新聞匯流總署設定！'));}
 </script></body></html>
