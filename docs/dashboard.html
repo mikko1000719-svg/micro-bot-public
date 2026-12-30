@@ -135,7 +135,7 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
   </div></div>
 </main>
 <script>
-let curGid="";window._allGuilds=[], chatData=[], wl=[], lChart=null, bChart=null;
+let curGid="", curName="";window._allGuilds=[], chatData=[], wl=[], lChart=null, bChart=null;
 const AV_BASE = "https://cdn.discordapp.com";
 function showTab(t,btn){['stats','welcome','shield','logs','chat','newssync','news'].forEach(x=>document.getElementById('p-'+x).style.display=x===t?'block':'none');document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('act'));btn.classList.add('act');}
 fetch('/api/me').then(r=>r.json()).then(d=>{
@@ -144,13 +144,13 @@ fetch('/api/me').then(r=>r.json()).then(d=>{
   userBox.innerHTML=`<div class="srv-icon">${av?`<img src="${av}" style="width:100%;height:100%;object-fit:cover;">`:d.user.username[0]}</div><div><strong>${d.user.global_name||d.user.username}</strong><div style="font-size:11px;color:#34d399;">管理員已驗證</div></div>`;
   if(d.user.id==="1198543512501768263") newsTabBtn.style.display="inline-block";
   if(!d.guilds.length){srvList.innerHTML='無可管理伺服器';return;}
-  window._allGuilds=d.guilds;srvList.innerHTML=d.guilds.map(g=>`<div class="srv-item" id="g-${g.id}" onclick="selectGuild('${g.id}','${g.name.replace(/'/g,"")}')"><div class="srv-icon">${g.icon?`<img src="/api/img?u=${encodeURIComponent(AV_BASE+"/icons/"+g.id+"/"+g.icon+".png")}" style="width:100%;height:100%;object-fit:cover;">`:g.name[0]}</div><div style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">${g.name}</div>${g.hasBot===false?`<a href="#" onclick="event.stopPropagation();window.open("https://" + "discord.com" + "/oauth2" + "/authorize?client_id=1534901582057963560&permissions=8&scope=bot%20applications.commands&guild_id=", '_blank');return false;" data-old="/oauth2/authorize?client_id=1534901582057963560&permissions=8&scope=bot%20applications.commands&guild_id=${g.id}" target="_blank" onclick="event.stopPropagation()" style="background:#5865F2;color:#fff;font-size:11px;padding:3px 7px;border-radius:4px;text-decoration:none;flex-shrink:0;">➕ 邀請</a>`:""}</div>`).join('');
+  window._allGuilds=d.guilds;srvList.innerHTML=d.guilds.map(g=>`<div class="srv-item" id="g-${g.id}" onclick="selectGuild('${g.id}','${g.name.replace(/'/g,"")}')"><div class="srv-icon">${g.icon?`<img src="/api/img?u=${encodeURIComponent(AV_BASE+"/icons/"+g.id+"/"+g.icon+".png")}" style="width:100%;height:100%;object-fit:cover;">`:g.name[0]}</div><div style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">${g.name}</div>${g.hasBot===false?`<a href="/api/invite?guild_id=${g.id}" target="_blank" onclick="event.stopPropagation()" style="background:#5865F2;color:#fff;font-size:11px;padding:3px 8px;border-radius:4px;text-decoration:none;flex-shrink:0;">+ 邀請</a>`:""}</div>`).join('');
   selectGuild(d.guilds[0].id, d.guilds[0].name);
 });
 function selectGuild(id, name){
-  curGid=id;hubBox.style.display=(id==='1587752047652905035')?'block':'none'; curTitle.textContent="正在管理："+name;
+  curGid=id;curName=name;hubBox.style.display=(id==='1587752047652905035')?'block':'none'; curTitle.textContent="正在管理："+name;
   document.querySelectorAll('.srv-item').forEach(x=>x.classList.remove('act'));
-  const el=document.getElementById('g-'+id); if(el)el.classList.add('act');const gObj=(window._allGuilds||[]).find(x=>x.id===id);if(gObj&&gObj.hasBot===false){curTitle.innerHTML=`正在檢視：${name} <a href="#" onclick="event.stopPropagation();window.open("https://" + "discord.com" + "/oauth2" + "/authorize?client_id=1534901582057963560&permissions=8&scope=bot%20applications.commands&guild_id=", '_blank');return false;" data-old="/oauth2/authorize?client_id=1534901582057963560&permissions=8&scope=bot%20applications.commands&guild_id=${id}" target="_blank" style="background:#5865F2;color:#fff;font-size:13px;padding:5px 12px;border-radius:6px;text-decoration:none;margin-left:10px;">➕ 機器人尚未進駐，點此一鍵邀請</a>`;return;}
+  const el=document.getElementById('g-'+id); if(el)el.classList.add('act');const gObj=(window._allGuilds||[]).find(x=>x.id===id);if(gObj&&gObj.hasBot===false){curTitle.innerHTML=`正在檢視：${name} <a href="/api/invite?guild_id=${id}" target="_blank" style="background:#5865F2;color:#fff;font-size:13px;padding:5px 12px;border-radius:6px;text-decoration:none;margin-left:10px;">+ 機器人尚未進駐，點此一鍵邀請</a>`;return;}
   fetch('/api/stats/'+id).then(r=>r.json()).then(s=>{
     kMem.textContent=s.members+" 人"; kMsg.textContent=s.recentMsgs+" 則";
     kJoin.textContent=`+${s.joins} 人 (${s.joinPct}%)`; kLeave.textContent=`-${s.leaves} 人 (${s.leavePct}%)`;
@@ -173,13 +173,13 @@ function selectGuild(id, name){
   });
 }
 function saveWelcome(){fetch('/api/welcome/'+curGid,{method:'POST',body:JSON.stringify({wEnabled:wEn.value,wCh:wCh.value,wTitle:wTitle.value,wImg:wImg.value,wMsg:wMsg.value,lEnabled:lEn.value,lCh:lCh.value,lMsg:lMsg.value})}).then(()=>alert('已儲存歡迎與離境設定！'));}
-function saveShield(){fetch('/api/guild/'+curGid,{method:'POST',body:JSON.stringify({guildId:curGid,logChannelId:sLcid.value,mode:sMode.value,botGuard:sBotG.value,minDays:+sMinD.value,actPing:sActP.value,pingMax:+sPMax.value,pingSec:+sPSec.value,actSpam:sActS.value,spamMax:+sSMax.value,spamSec:+sSSec.value,charMax:+sCMax.value,actNuke:sActN.value,delCh:+sDCh.value,kickMax:+sKMax.value,nukeSec:+sNSec.value,whitelist:wl})}).then(()=>{alert('已儲存所有防禦規則！');selectGuild(curGid,curTitle.textContent.replace('正在管理：',''));});}
+function saveShield(){fetch('/api/guild/'+curGid,{method:'POST',body:JSON.stringify({guildId:curGid,logChannelId:sLcid.value,mode:sMode.value,botGuard:sBotG.value,minDays:+sMinD.value,actPing:sActP.value,pingMax:+sPMax.value,pingSec:+sPSec.value,actSpam:sActS.value,spamMax:+sSMax.value,spamSec:+sSSec.value,charMax:+sCMax.value,actNuke:sActN.value,delCh:+sDCh.value,kickMax:+sKMax.value,nukeSec:+sNSec.value,whitelist:wl})}).then(()=>{alert('已儲存所有防禦規則！');selectGuild(curGid,curName);});}
 function clearShield(){fetch('/api/guild/'+curGid,{method:'DELETE'}).then(()=>{sLcid.value='';sMinD.value=0;sPMax.value=0;sPSec.value=0;sSMax.value=0;sSSec.value=0;sCMax.value=0;sDCh.value=0;sKMax.value=0;sNSec.value=0;wl=[];renderWl();sLogBox.innerHTML='<div class="row">已全部清零</div>';alert('已全部清零！');});}
 function addWl(){if(wIn.value.trim()){wl.push(wIn.value.trim());wIn.value='';renderWl();}}
 function renderWl(){wlBox.innerHTML=wl.length?wl.map((x,i)=>`<div class="row"><span>${x}</span><button class="btn" style="background:#ef4444;padding:2px 8px" onclick="wl.splice(${i},1);renderWl()">移除</button></div>`).join(''):'<div class="row">白名單為空</div>';}
 function renderChat(){const kw=(cKw.value||'').toLowerCase();const ls=chatData.filter(x=>(x.ch+x.author+x.tag+x.content).toLowerCase().includes(kw));cBox.innerHTML=ls.length?ls.map(x=>{const col=x.tag==='已刪除'?'#ef4444':(x.tag==='公告'?'#f59e0b':(x.tag==='機器人'?'#38bdf8':'#34d399'));return `<div class="row" style="flex-direction:column;align-items:flex-start;"><div><span style="color:${col};font-weight:bold;">[${x.tag}]</span> #${x.ch} ｜ <strong>${x.author}</strong> <small style="color:#64748b">(${x.ts})</small></div><div style="margin-top:4px;">${x.content}</div></div>`;}).join(''):'<div class="row">尚無紀錄</div>';}
 function postNews(){fetch('/api/news',{method:'POST',body:JSON.stringify({title:nTitle.value,tag:nTag.value,docNo:nDoc.value,dept:nDept.value,author:nAuthor.value,img:nImg.value,summary:nSum.value,body:nBody.value})}).then(()=>{alert('已發布至官網底部！');nTitle.value='';nImg.value='';nSum.value='';});}
-setInterval(()=>{if(curGid&&document.getElementById("p-stats").style.display!=="none")selectGuild(curGid,curTitle.textContent.replace("正在管理：",""));},10000);
+setInterval(()=>{if(curGid&&document.getElementById("p-stats").style.display!=="none")selectGuild(curGid,curName);},10000);
 function saveNc(){if(!ncId.value.trim())return alert('請先輸入聯播頻道 ID');fetch('/api/news_channel/'+curGid,{method:'POST',body:JSON.stringify({channelId:ncId.value.trim(),allowJoke:ncJoke.value})}).then(()=>alert('✅ 已儲存本伺服器的各國新聞聯播頻道設定！'));}
 function saveHub(){fetch('/api/news_hub/'+curGid,{method:'POST',body:JSON.stringify({allowJoke:hbJoke.value,allowEnt:hbEnt.value})}).then(()=>alert('✅ 已儲存中央新聞匯流總署設定！'));}
 </script></body></html>
