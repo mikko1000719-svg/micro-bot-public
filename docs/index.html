@@ -27,6 +27,7 @@
     dialog { background:#131823; color:var(--text); border:1px solid var(--gold); border-radius:12px; padding:24px; max-width:460px; width:90%; }
     dialog::backdrop { background:rgba(0,0,0,0.7); }
   </style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <nav>
@@ -116,22 +117,22 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
 
   
   <section id="ai-quota" style="max-width:1100px;margin:36px auto 12px;padding:0 20px;">
-    <div style="background:#131823;border:1px solid #38bdf8;border-radius:12px;padding:18px 22px;">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
-        <h3 style="margin:0;color:#38bdf8;font-size:18px;">�� 微國 AI 系統額度與多金鑰池即時監控</h3>
-        <span id="aiBadge" style="background:rgba(56,189,248,0.15);color:#38bdf8;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:bold;">檢測金鑰池中...</span>
-      </div>
-      <div style="background:#0b0f17;border-radius:8px;height:14px;overflow:hidden;border:1px solid #1e293b;margin-bottom:8px;">
-        <div id="aiBar" style="background:linear-gradient(90deg,#10b981,#38bdf8);height:100%;width:0%;transition:width 0.6s;"></div>
-      </div>
-      <div id="aiDetail" style="font-size:13px;color:#94a3b8;display:flex;justify-content:space-between;">
-        <span>正在統計可用金鑰與每日剩餘請求額度...</span>
-        <span id="aiPctText" style="color:#34d399;font-weight:bold;">-</span>
-      </div>
+  <div style="background:#131823;border:1px solid #38bdf8;border-radius:12px;padding:18px 22px;">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+      <h3 style="margin:0;color:#38bdf8;font-size:18px;">[AI 監控] 微國 AI 多金鑰池即時額度折線圖（每 30 秒真實探測）</h3>
+      <span id="aiBadge" style="background:rgba(56,189,248,0.15);color:#38bdf8;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:bold;">探測金鑰中...</span>
     </div>
-  </section>
-
-  <section id="appeal" style="max-width:1100px;margin:48px auto 24px;padding:0 20px;">
+    <div style="background:#0b0f17;border-radius:8px;height:12px;overflow:hidden;border:1px solid #1e293b;margin-bottom:8px;">
+      <div id="aiBar" style="background:linear-gradient(90deg,#10b981,#38bdf8);height:100%;width:0%;transition:width 0.5s;"></div>
+    </div>
+    <div id="aiDetail" style="font-size:13px;color:#94a3b8;display:flex;justify-content:space-between;margin-bottom:12px;">
+      <span>正在統計真實 AI 請求消耗與剩餘額度...</span>
+      <span id="aiPctText" style="color:#34d399;font-weight:bold;">-</span>
+    </div>
+    <div style="height:170px;"><canvas id="aiChart"></canvas></div>
+  </div>
+</section>
+<section id="appeal" style="max-width:1100px;margin:48px auto 24px;padding:0 20px;">
     <div style="background:#131823;border:1px solid #f59e0b;border-radius:12px;padding:20px;">
       <h2 style="margin:0 0 8px;color:#f59e0b;font-size:20px;">[客訴] 民眾客訴與意見反映系統（免登入・直達管理員私訊）</h2>
       <p style="margin:0 0 12px;color:#94a3b8;font-size:14px;">無須登入帳號，填寫後系統將立即透過微國機器人 5.0 私訊轉交管理員處理：</p>
@@ -241,7 +242,7 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
 
   <section id="bot-servers" style="max-width:1100px;margin:20px auto 60px;padding:0 20px;">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:16px;">
-      <h2 style="margin:0;color:#34d399;font-size:20px;">�� 微國機器人家族進駐伺服器一覽</h2>
+      <h2 style="margin:0;color:#34d399;font-size:20px;"> 微國機器人家族進駐伺服器一覽</h2>
       <span id="srvCountBadge" style="background:rgba(52,211,153,0.15);color:#34d399;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:bold;">載入中...</span>
     </div>
     <div id="botSrvGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;">正在讀取連線伺服器名單...</div>
