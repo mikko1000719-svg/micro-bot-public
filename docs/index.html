@@ -132,7 +132,38 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
     <div style="height:170px;"><canvas id="aiChart"></canvas></div>
   </div>
 </section>
-<section id="appeal" style="max-width:1100px;margin:48px auto 24px;padding:0 20px;">
+
+  <section id="micropedia-box" style="max-width:1100px;margin:28px auto 12px;padding:0 20px;">
+    <div style="background:#131823;border:1px solid #60a5fa;border-radius:12px;padding:20px 22px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <h3 style="margin:0;color:#60a5fa;font-size:18px;">[微國家百科] 歷史事件、國家檔案與條約即時檢索</h3>
+        <a href="https://micropedia.site/wiki/%E9%A6%96%E9%A0%81" target="_blank" style="color:#93c5fd;font-size:13px;text-decoration:none;">前往微國家百科首頁 &rarr;</a>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input id="wikiKw" placeholder="輸入微國家名稱、歷史事件、君主或條約（例如：盧米涅、518事件）..." onkeydown="if(event.key==='Enter')searchWiki()" style="flex:1;padding:10px 12px;background:#0b0f17;color:#fff;border:1px solid #1e293b;border-radius:8px;">
+        <button onclick="searchWiki()" style="background:#3b82f6;color:#fff;border:none;padding:10px 20px;border-radius:8px;font-weight:bold;cursor:pointer;">搜尋百科</button>
+      </div>
+      <div id="wikiRes" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;"></div>
+    </div>
+  </section>
+  <script>
+    function searchWiki(){
+      const q = document.getElementById("wikiKw").value.trim();
+      const box = document.getElementById("wikiRes");
+      if(!q) return;
+      box.innerHTML = '<div style="color:#94a3b8;font-size:13px;">正在檢索微國家百科資料庫...</div>';
+      fetch("/api/wiki?q="+encodeURIComponent(q)).then(r=>r.json()).then(d=>{
+        const ls = d.items || [];
+        box.innerHTML = ls.length ? ls.map(x=>`
+          <a href="${x.url}" target="_blank" style="display:block;background:#0b0f17;border:1px solid #1e293b;border-radius:8px;padding:12px;text-decoration:none;" onmouseover="this.style.borderColor='#60a5fa'" onmouseout="this.style.borderColor='#1e293b'">
+            <div style="color:#60a5fa;font-weight:bold;font-size:15px;margin-bottom:4px;">${x.title} &nearr;</div>
+            <div style="color:#94a3b8;font-size:13px;line-height:1.5;">${x.snippet || '點擊前往微國家百科查看完整條目內容'}...</div>
+          </a>`).join("") : '<div style="color:#94a3b8;font-size:13px;">找不到相關百科條目，請嘗試其他關鍵字。</div>';
+      });
+    }
+  </script>
+
+  <section id="appeal" style="max-width:1100px;margin:48px auto 24px;padding:0 20px;">
     <div style="background:#131823;border:1px solid #f59e0b;border-radius:12px;padding:20px;">
       <h2 style="margin:0 0 8px;color:#f59e0b;font-size:20px;">[客訴] 民眾客訴與意見反映系統（免登入・直達管理員私訊）</h2>
       <p style="margin:0 0 12px;color:#94a3b8;font-size:14px;">無須登入帳號，填寫後系統將立即透過微國機器人 5.0 私訊轉交管理員處理：</p>
