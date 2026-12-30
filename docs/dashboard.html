@@ -64,7 +64,7 @@ input,select,textarea{width:100%;background:#090d14;border:1px solid var(--borde
       <div class="card"><div>退出人數 / 流失率</div><div class="kpi-val" style="color:#f87171;" id="kLeave">-</div></div>
     </div>
     <div class="chart-grid">
-      <div class="card"><h4 style="margin:0 0 8px;color:#93c5fd;"> 即時秒級發言累計折線圖（HH:MM:SS）</h4><canvas id="lineChart"></canvas></div>
+      <div class="card"><h4 style="margin:0 0 8px;color:#93c5fd;"> 即時秒級發言頻率折線圖（每秒發言則數 / HH:MM:SS）</h4><canvas id="lineChart"></canvas></div>
       <div class="card"><h4 style="margin:0 0 8px;color:#fbbf24;"> 即時秒級進出動態柱狀圖（HH:MM:SS）</h4><canvas id="barChart"></canvas></div>
     </div>
   </div>
@@ -157,7 +157,7 @@ function selectGuild(id, name){
     const labels=s.series.map(x=>x[0]), msgs=s.series.map(x=>x[1]), joins=s.series.map(x=>x[2]), leaves=s.series.map(x=>x[3]);
     if(typeof Chart!=='undefined'){
       if(lChart)lChart.destroy();
-      lChart=new Chart(lineChart,{type:'line',data:{labels,datasets:[{label:'累計發言數(秒級)',data:msgs,borderColor:'#38bdf8',tension:0.3,fill:true,backgroundColor:'rgba(56,189,248,0.12)'}]}});
+      lChart=new Chart(lineChart,{type:'line',data:{labels,datasets:[{label:'該秒發言則數',data:msgs,borderColor:'#38bdf8',tension:0.3,fill:true,backgroundColor:'rgba(56,189,248,0.12)'}]}});
       if(bChart)bChart.destroy();
       bChart=new Chart(barChart,{type:'bar',data:{labels,datasets:[{label:'新增人數',data:joins,backgroundColor:'#34d399'},{label:'退出人數',data:leaves,backgroundColor:'#f87171'}]}});
     }
@@ -179,7 +179,7 @@ function addWl(){if(wIn.value.trim()){wl.push(wIn.value.trim());wIn.value='';ren
 function renderWl(){wlBox.innerHTML=wl.length?wl.map((x,i)=>`<div class="row"><span>${x}</span><button class="btn" style="background:#ef4444;padding:2px 8px" onclick="wl.splice(${i},1);renderWl()">移除</button></div>`).join(''):'<div class="row">白名單為空</div>';}
 function renderChat(){const kw=(cKw.value||'').toLowerCase();const ls=chatData.filter(x=>(x.ch+x.author+x.tag+x.content).toLowerCase().includes(kw));cBox.innerHTML=ls.length?ls.map(x=>{const col=x.tag==='已刪除'?'#ef4444':(x.tag==='公告'?'#f59e0b':(x.tag==='機器人'?'#38bdf8':'#34d399'));return `<div class="row" style="flex-direction:column;align-items:flex-start;"><div><span style="color:${col};font-weight:bold;">[${x.tag}]</span> #${x.ch} ｜ <strong>${x.author}</strong> <small style="color:#64748b">(${x.ts})</small></div><div style="margin-top:4px;">${x.content}</div></div>`;}).join(''):'<div class="row">尚無紀錄</div>';}
 function postNews(){fetch('/api/news',{method:'POST',body:JSON.stringify({title:nTitle.value,tag:nTag.value,docNo:nDoc.value,dept:nDept.value,author:nAuthor.value,img:nImg.value,summary:nSum.value,body:nBody.value})}).then(()=>{alert('已發布至官網底部！');nTitle.value='';nImg.value='';nSum.value='';});}
-setInterval(()=>{if(curGid&&document.getElementById("p-stats").style.display!=="none")selectGuild(curGid,curTitle.textContent.replace("正在管理：",""));},60000);
+setInterval(()=>{if(curGid&&document.getElementById("p-stats").style.display!=="none")selectGuild(curGid,curTitle.textContent.replace("正在管理：",""));},10000);
 function saveNc(){if(!ncId.value.trim())return alert('請先輸入聯播頻道 ID');fetch('/api/news_channel/'+curGid,{method:'POST',body:JSON.stringify({channelId:ncId.value.trim(),allowJoke:ncJoke.value})}).then(()=>alert('✅ 已儲存本伺服器的各國新聞聯播頻道設定！'));}
 function saveHub(){fetch('/api/news_hub/'+curGid,{method:'POST',body:JSON.stringify({allowJoke:hbJoke.value,allowEnt:hbEnt.value})}).then(()=>alert('✅ 已儲存中央新聞匯流總署設定！'));}
 </script></body></html>

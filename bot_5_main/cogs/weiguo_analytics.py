@@ -12,6 +12,12 @@ class WeiguoAnalytics(commands.Cog):
         c.execute("CREATE TABLE IF NOT EXISTS welcome_cfg (guild_id TEXT PRIMARY KEY, data TEXT)")
         c.commit(); c.close()
 
+    def log_evt(self, gid, tag, text):
+        c = sqlite3.connect(DB)
+        c.execute("CREATE TABLE IF NOT EXISTS chat_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT, ch TEXT, author TEXT, tag TEXT, content TEXT, ts DATETIME DEFAULT CURRENT_TIMESTAMP)")
+        c.execute("INSERT INTO chat_logs(guild_id, ch, author, tag, content) VALUES(?, '系統動態', '成員變動', ?, ?)", (str(gid), tag, text))
+        c.commit(); c.close()
+
     def bump(self, gid, col):
         day = datetime.date.today().isoformat()
         c = sqlite3.connect(DB)
@@ -26,7 +32,7 @@ class WeiguoAnalytics(commands.Cog):
 
     @commands.Cog.listener()
     async def on_member_join(self, m):
-        self.bump(m.guild.id, "joins")
+        self.bump(m.guild.id, "joins"); self.log_evt(m.guild.id, "加入", f"{m} 加入伺服器")
         c = sqlite3.connect(DB)
         row = c.execute("SELECT data FROM welcome_cfg WHERE guild_id=?", (str(m.guild.id),)).fetchone()
         c.close()
@@ -43,7 +49,7 @@ class WeiguoAnalytics(commands.Cog):
 
     @commands.Cog.listener()
     async def on_member_remove(self, m):
-        self.bump(m.guild.id, "leaves")
+        self.bump(m.guild.id, "leaves"); self.log_evt(m.guild.id, "離開", f"{m} 離開伺服器")
         c = sqlite3.connect(DB)
         row = c.execute("SELECT data FROM welcome_cfg WHERE guild_id=?", (str(m.guild.id),)).fetchone()
         c.close()
