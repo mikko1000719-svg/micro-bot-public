@@ -248,23 +248,37 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
     <div id="botSrvGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;">正在讀取連線伺服器名單...</div>
   </section>
   <script>
-    fetch("/api/system_public").then(r=>r.json()).then(d=>{
-      const ai = d.ai || {};
-      aiBadge.textContent = `運行金鑰：${ai.activeKeys||0} / ${ai.totalKeys||0} 組正常`;
-      aiBar.style.width = (ai.pct||0) + "%";
-      aiDetail.firstElementChild.textContent = `今日剩餘可用額度：約 ${(ai.remaining||0).toLocaleString()} / ${(ai.capacity||0).toLocaleString()} 次（支援聊天、海關審查與國文大師）`;
-      aiPctText.textContent = (ai.pct||0) + "% 充足";
-
-      const srvs = d.servers || [];
-      srvCountBadge.textContent = `共進駐 ${srvs.length} 個微國與社群伺服器`;
-      botSrvGrid.innerHTML = srvs.map(s=>`
-        <div style="background:#131823;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;">
-          <div style="width:34px;height:34px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#fff;overflow:hidden;flex-shrink:0;">
-            ${s.icon ? `<img src="${s.icon}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover;">` : s.name[0]}
-          </div>
-          <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#e2e8f0;" title="${s.name}">${s.name}</div>
-        </div>`).join("");
-    });
+    let _aiChart = null;
+    function pollSystemPublic(){
+      fetch("/api/system_public").then(r=>r.json()).then(d=>{
+        const ai = d.ai || {};
+        aiBadge.textContent = `即時探測：${ai.activeKeys||0} / ${ai.totalKeys||0} 組金鑰可用`;
+        aiBar.style.width = (ai.pct||0) + "%";
+        aiDetail.firstElementChild.textContent = `今日真實消耗：${ai.used||0} 次 ｜ 剩餘額度：${(ai.remaining||0).toLocaleString()} / ${(ai.capacity||0).toLocaleString()} 次`;
+        aiPctText.textContent = (ai.pct||0) + "% 可用";
+        const s = ai.series || [];
+        if(typeof Chart !== "undefined" && s.length){
+          const labels = s.map(x=>x[0]), pcts = s.map(x=>x[3]), keys = s.map(x=>x[1]);
+          if(_aiChart) _aiChart.destroy();
+          _aiChart = new Chart(document.getElementById("aiChart"), {
+            type: "line",
+            data: { labels, datasets: [
+              { label: "剩餘額度 (%)", data: pcts, borderColor: "#34d399", backgroundColor: "rgba(52,211,153,0.12)", fill: true, tension: 0.3, yAxisID: "y" },
+              { label: "健康金鑰數", data: keys, borderColor: "#38bdf8", borderDash:, tension: 0.2, yAxisID: "y1" }
+            ]},
+            options: { responsive: true, maintainAspectRatio: false, animation: false, scales: {
+              y: { min: 0, max: 100, ticks: { color: "#94a3b8" } },
+              y1: { position: "right", min: 0, max: Math.max(ai.totalKeys||20, 1), grid: { drawOnChartArea: false }, ticks: { color: "#38bdf8" } }
+            }}
+          });
+        }
+        const srvs = d.servers || [];
+        srvCountBadge.textContent = `共進駐 ${srvs.length} 個微國與社群伺服器`;
+        botSrvGrid.innerHTML = srvs.map(sv=>`<div style="background:#131823;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;"><div style="width:34px;height:34px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#fff;overflow:hidden;flex-shrink:0;">${sv.icon ? `<img src="${sv.icon}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover;">` : sv.name[0]}</div><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#e2e8f0;" title="${sv.name}">${sv.name}</div></div>`).join("");
+      });
+    }
+    pollSystemPublic();
+    setInterval(pollSystemPublic, 30000);
   </script>
 
 </body>
