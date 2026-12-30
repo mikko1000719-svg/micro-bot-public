@@ -6,48 +6,45 @@ DB = "/opt/shield_api/shield_dynamic.db"
 MEDIA_DIR = "/opt/bot/docs/media"
 NEWS_HUB_ID = 1587752047652905035
 
-def get_gemini_key():
-    for p in ("/opt/bot/.env", "/opt/customs/.env"):
-        if os.path.exists(p):
-            for l in open(p, encoding="utf-8"):
+def get_all_gemini_keys():
+    keys = []
+    for env_p in ("/opt/bot/.env", "/opt/customs/.env"):
+        if os.path.exists(env_p):
+            for l in open(env_p, encoding="utf-8"):
                 if ("GEMINI" in l or "GOOGLE_API" in l) and "=" in l:
                     val = l.split("=", 1)[1].strip().strip('"').strip("'")
-                    if val: return val.split(",")[0].strip()
-    return ""
+                    for k in val.split(","):
+                        if k.strip() and k.strip() not in keys:
+                            keys.append(k.strip())
+    return keys
 
 def ai_strict_classify_and_format(nation, raw_text):
-    s = raw_text.strip()
-    if len(s) < 8 or any(w in s for w in ("哈哈", "笑死", "測試", "test", "666", "？？？", "！！！")):
-        return None
-    key = get_gemini_key()
-    if not key:
-        return {"cat": "國家政令", "title": s.splitlines()[0][:36], "summary": s[:90], "body": s}
-    prompt = f"""你是微國中央公報總編。以下是一則來自「{nation}」的原始公告，可能語句混亂或缺乏排版：
+    s = raw_text.strip() or "媒體公告"
+    keys = get_all_gemini_keys()
+    prompt = f"""你是「微國中央公報院・國文大師」。請通讀以下來自「{nation}」的投稿原文，依上下文主旨分類並做「微幅潤飾」：
 ---
 {s[:1500]}
 ---
-請執行嚴格審查與結構化整理，並只回傳純 JSON（不要 markdown 標記）：
-1. 若內容為無意義灌水、純開玩笑、吵架謾罵或完全看不出任何資訊，請回傳 {{"reject": true}}。
-2. 否則請回傳：
-{{
-  "reject": false,
-  "cat": "請從以下五類嚴格擇一：國家政令、外交建交、軍事安全、選舉人事、體育賽事、娛樂與社群",
-  "title": "提煉一句精準清晰的公報標題（25字以內）",
-  "summary": "用白話文總結核心重點（60字以內，讓人一眼看懂）",
-  "body": "將原意整理為條理分明的正式公報格式（含【核心摘要】與【詳細內容】分段，修正錯別字與混亂語序，文末附上【原始公告存檔】）"
-}}"""
-    api = "https://" + "generativelanguage." + "googleapis.com" + f"/v1beta/models/gemini-2.0-flash:generateContent?key={key}"
-    try:
-        req = urllib.request.Request(api, data=json.dumps({"contents":[{"parts":[{"text":prompt}]}]}).encode(), headers={"Content-Type":"application/json"})
-        res = json.loads(urllib.request.urlopen(req, timeout=12).read())
-        txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-        txt = re.sub(r"^```json\s*|\s*```$", "", txt).strip()
-        data = json.loads(txt)
-        if data.get("reject"):
-            return None
-        return data
-    except Exception:
-        return {"cat": "國家政令", "title": s.splitlines()[0][:36], "summary": s[:90], "body": s}
+規則：
+1. 絕不退稿、不過濾任何內容。
+2. 根據全文主旨，從以下六類擇一：國家政令、外交建交、軍事安全、選舉人事、運動、娛樂與社群。
+3. 潤飾幅度「只要一點點就好」：僅幫原文補上基本標點、微調不通順的字句並分段，盡量保留投稿人原本的用詞與語氣，不要過度改寫。
+請只回傳純 JSON（不要 markdown）：
+{{"cat": "六類之一", "title": "簡潔標題(20字內)", "summary": "簡短導讀(50字內)", "body": "微幅修順後的內文"}}"""
+    for key in keys[:5]:
+        for model in ("gemini-2.5-flash", "gemini-2.0-flash"):
+            api = "https://" + "generativelanguage." + "googleapis.com" + f"/v1beta/models/{model}:generateContent?key={key}"
+            try:
+                req = urllib.request.Request(api, data=json.dumps({"contents":[{"parts":[{"text":prompt}]}]}).encode(), headers={"Content-Type":"application/json"})
+                res = json.loads(urllib.request.urlopen(req, timeout=12).read())
+                txt = re.sub(r"^```json\s*|\s*```$", "", res["candidates"][0]["content"]["parts"][0]["text"].strip()).strip()
+                data = json.loads(txt)
+                if data.get("cat") not in ("國家政令", "外交建交", "軍事安全", "選舉人事", "運動", "娛樂與社群"):
+                    data["cat"] = "國家政令"
+                return data
+            except Exception:
+                continue
+    return {"cat": "國家政令", "title": s.splitlines()[0][:30], "summary": s[:80], "body": s}
 
 class WeiguoNewsSync(commands.Cog):
     def __init__(self, bot):
