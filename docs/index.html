@@ -114,6 +114,23 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
     }
   </script>
 
+  
+  <section id="ai-quota" style="max-width:1100px;margin:36px auto 12px;padding:0 20px;">
+    <div style="background:#131823;border:1px solid #38bdf8;border-radius:12px;padding:18px 22px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+        <h3 style="margin:0;color:#38bdf8;font-size:18px;">�� 微國 AI 系統額度與多金鑰池即時監控</h3>
+        <span id="aiBadge" style="background:rgba(56,189,248,0.15);color:#38bdf8;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:bold;">檢測金鑰池中...</span>
+      </div>
+      <div style="background:#0b0f17;border-radius:8px;height:14px;overflow:hidden;border:1px solid #1e293b;margin-bottom:8px;">
+        <div id="aiBar" style="background:linear-gradient(90deg,#10b981,#38bdf8);height:100%;width:0%;transition:width 0.6s;"></div>
+      </div>
+      <div id="aiDetail" style="font-size:13px;color:#94a3b8;display:flex;justify-content:space-between;">
+        <span>正在統計可用金鑰與每日剩餘請求額度...</span>
+        <span id="aiPctText" style="color:#34d399;font-weight:bold;">-</span>
+      </div>
+    </div>
+  </section>
+
   <section id="appeal" style="max-width:1100px;margin:48px auto 24px;padding:0 20px;">
     <div style="background:#131823;border:1px solid #f59e0b;border-radius:12px;padding:20px;">
       <h2 style="margin:0 0 8px;color:#f59e0b;font-size:20px;">[客訴] 民眾客訴與意見反映系統（免登入・直達管理員私訊）</h2>
@@ -219,6 +236,34 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
       newsModal.style.display = "block";
     }
     fetch("/api/news").then(r=>r.json()).then(d=>{ window._newsAll = d.items || []; setNewsTab('ALL', document.querySelector('.ntab')); });
+  </script>
+
+
+  <section id="bot-servers" style="max-width:1100px;margin:20px auto 60px;padding:0 20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:16px;">
+      <h2 style="margin:0;color:#34d399;font-size:20px;">�� 微國機器人家族進駐伺服器一覽</h2>
+      <span id="srvCountBadge" style="background:rgba(52,211,153,0.15);color:#34d399;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:bold;">載入中...</span>
+    </div>
+    <div id="botSrvGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;">正在讀取連線伺服器名單...</div>
+  </section>
+  <script>
+    fetch("/api/system_public").then(r=>r.json()).then(d=>{
+      const ai = d.ai || {};
+      aiBadge.textContent = `運行金鑰：${ai.activeKeys||0} / ${ai.totalKeys||0} 組正常`;
+      aiBar.style.width = (ai.pct||0) + "%";
+      aiDetail.firstElementChild.textContent = `今日剩餘可用額度：約 ${(ai.remaining||0).toLocaleString()} / ${(ai.capacity||0).toLocaleString()} 次（支援聊天、海關審查與國文大師）`;
+      aiPctText.textContent = (ai.pct||0) + "% 充足";
+
+      const srvs = d.servers || [];
+      srvCountBadge.textContent = `共進駐 ${srvs.length} 個微國與社群伺服器`;
+      botSrvGrid.innerHTML = srvs.map(s=>`
+        <div style="background:#131823;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#fff;overflow:hidden;flex-shrink:0;">
+            ${s.icon ? `<img src="${s.icon}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover;">` : s.name[0]}
+          </div>
+          <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#e2e8f0;" title="${s.name}">${s.name}</div>
+        </div>`).join("");
+    });
   </script>
 
 </body>
