@@ -151,14 +151,25 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
       const q = document.getElementById("wikiKw").value.trim();
       const box = document.getElementById("wikiRes");
       if(!q) return;
-      box.innerHTML = '<div style="color:#94a3b8;font-size:13px;">正在檢索微國家百科資料庫...</div>';
-      fetch("/api/wiki?q="+encodeURIComponent(q)).then(r=>r.json()).then(d=>{
-        const ls = d.items || [];
-        box.innerHTML = ls.length ? ls.map(x=>`
-          <a href="${x.url}" target="_blank" style="display:block;background:#0b0f17;border:1px solid #1e293b;border-radius:8px;padding:12px;text-decoration:none;" onmouseover="this.style.borderColor='#60a5fa'" onmouseout="this.style.borderColor='#1e293b'">
+      box.innerHTML = '<div style="color:#94a3b8;font-size:13px;">正在由瀏覽器直連微國家百科檢索...</div>';
+      const wb = "https://" + "www." + "micropedia.site";
+      const api = `${wb}/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=6&format=json&origin=*`;
+      fetch(api).then(r=>r.json()).then(d=>{
+        const ls = (d.query && d.query.search) || [];
+        if(!ls.length){
+          box.innerHTML = `<a href="${wb}/index.php?title=Special:搜索&search=${encodeURIComponent(q)}" target="_blank" style="color:#60a5fa;font-size:13px;">站內 API 無直接結果，點此直接開啟微國家百科搜尋「${q}」 &nearr;</a>`;
+          return;
+        }
+        box.innerHTML = ls.map(x=>{
+          const snip = (x.snippet||"").replace(/<[^>]+>/g,"");
+          const url = `${wb}/wiki/${encodeURIComponent(x.title.replace(/ /g,"_"))}`;
+          return `<a href="${url}" target="_blank" style="display:block;background:#0b0f17;border:1px solid #1e293b;border-radius:8px;padding:12px;text-decoration:none;" onmouseover="this.style.borderColor='#60a5fa'" onmouseout="this.style.borderColor='#1e293b'">
             <div style="color:#60a5fa;font-weight:bold;font-size:15px;margin-bottom:4px;">${x.title} &nearr;</div>
-            <div style="color:#94a3b8;font-size:13px;line-height:1.5;">${x.snippet || '點擊前往微國家百科查看完整條目內容'}...</div>
-          </a>`).join("") : '<div style="color:#94a3b8;font-size:13px;">找不到相關百科條目，請嘗試其他關鍵字。</div>';
+            <div style="color:#94a3b8;font-size:13px;line-height:1.5;">${snip || '點擊前往微國家百科閱讀完整條目'}...</div>
+          </a>`;
+        }).join("");
+      }).catch(()=>{
+        box.innerHTML = `<a href="${wb}/index.php?title=Special:搜索&search=${encodeURIComponent(q)}" target="_blank" style="color:#60a5fa;font-size:13px;">點此直接前往微國家百科檢視「${q}」搜尋結果 &nearr;</a>`;
       });
     }
   </script>
