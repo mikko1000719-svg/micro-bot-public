@@ -52,7 +52,7 @@ class WeiguoNewsSync(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if not message.guild or message.guild.id != NEWS_HUB_ID or message.author.id == self.bot.user.id:
+        if not message.guild or message.guild.id != NEWS_HUB_ID or message.author.id == self.bot.user.id or message.type != discord.MessageType.default:
             return
         c = sqlite3.connect(DB)
         row = c.execute("SELECT allow_joke, allow_ent FROM news_hub_cfg WHERE guild_id=?", (str(NEWS_HUB_ID),)).fetchone()
@@ -95,7 +95,7 @@ class WeiguoNewsSync(commands.Cog):
         parsed = ai_strict_classify_and_format(nation, clean_text or "附圖媒體公告")
         if parsed is None:
             if allow_joke == 0:
-                try: await message.add_reaction("��")
+                try: await message.add_reaction("")
                 except Exception: pass
                 return
             parsed = {"cat": "趣聞雜談", "title": (clean_text[:30] or "非正式公告"), "summary": clean_text[:80], "body": clean_text}
@@ -119,7 +119,7 @@ class WeiguoNewsSync(commands.Cog):
         c.execute("INSERT INTO news(title,tag,summary,img,ts,doc_no,dept,author,body,media_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
                   (f"【{nation}】{parsed.get('title','')}", cat, parsed.get("summary",""), cover, day_str, doc_no, nation, editor, parsed.get("body",""), json.dumps(saved_media)))
         c.commit(); c.close()
-        try: await message.add_reaction("��")
+        try: await message.add_reaction("")
         except Exception: pass
 
 async def setup(bot):
