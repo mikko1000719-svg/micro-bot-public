@@ -3,22 +3,44 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-WIKI_BASE = "https://" + "micropedia.site"
+WIKI_BASE = "https://" + "www." + "micropedia.site"
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"}
+
+def fetch_json(url):
+    req = urllib.request.Request(url, headers=HEADERS)
+    return json.loads(urllib.request.urlopen(req, timeout=8).read())
 
 def query_micropedia(kw: str):
-    q = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": kw, "srlimit": 5, "format": "json"})
-    url = f"{WIKI_BASE}/api.php?{q}"
-    req = urllib.request.Request(url, headers={"User-Agent": "WeiguoBot/5.0"})
-    data = json.loads(urllib.request.urlopen(req, timeout=8).read())
-    hits = data.get("query", {}).get("search", [])
-    if not hits:
+    titles = []
+    # 1. 先用 opensearch 精準匹配標題與別名
+    q_open = urllib.parse.urlencode({"action": "opensearch", "search": kw, "limit": 5, "format": "json"})
+    try:
+        op = fetch_json(f"{WIKI_BASE}/api.php?{q_open}")
+        if isinstance(op, list) and len(op) > 1:
+            titles.extend(op[1])
+    except Exception:
+        pass
+    # 2. 再用 list=search 補充全文檢索結果
+    q_sr = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": kw, "srlimit": 5, "format": "json"})
+    try:
+        sr = fetch_json(f"{WIKI_BASE}/api.php?{q_sr}")
+        for h in sr.get("query", {}).get("search", []):
+            if h["title"] not in titles:
+                titles.append(h["title"])
+    except Exception:
+        pass
+    if not titles:
         return None
-    top_title = hits[0]["title"]
+    top_title = titles[0]
     q2 = urllib.parse.urlencode({"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1, "titles": top_title, "format": "json"})
-    d2 = json.loads(urllib.request.urlopen(urllib.request.Request(f"{WIKI_BASE}/api.php?{q2}", headers={"User-Agent": "WeiguoBot/5.0"}), timeout=8).read())
-    pages = d2.get("query", {}).get("pages", {})
-    extract = next(iter(pages.values())).get("extract", "") if pages else ""
-    return {"title": top_title, "extract": extract[:900], "url": f"{WIKI_BASE}/wiki/{urllib.parse.quote(top_title.replace(' ', '_'))}", "others": [h["title"] for h in hits[1:]]}
+    extract = ""
+    try:
+        d2 = fetch_json(f"{WIKI_BASE}/api.php?{q2}")
+        pages = d2.get("query", {}).get("pages", {})
+        extract = next(iter(pages.values())).get("extract", "") if pages else ""
+    except Exception:
+        pass
+    return {"title": top_title, "extract": extract[:900], "url": f"{WIKI_BASE}/wiki/{urllib.parse.quote(top_title.replace(' ', '_'))}", "others": titles[1:5]}
 
 class MicropediaSearch(commands.Cog):
     def __init__(self, bot):
@@ -34,10 +56,10 @@ class MicropediaSearch(commands.Cog):
             return await interaction.followup.send(f"⚠️ 連線微國家百科失敗：{e}")
         if not res:
             return await interaction.followup.send(f"�� 在微國家百科中找不到與「**{關鍵字}**」相符的條目。")
-        emb = discord.Embed(title=f"�� 微國家百科｜{res['title']}", url=res["url"], description=res["extract"] or "（此條目尚無文字簡介，請點擊標題前往百科閱讀全文）", color=discord.Color.blue())
+        emb = discord.Embed(title=f"�� 微國家百科｜{res['title']}", url=res["url"], description=res["extract"] or "（點擊上方標題前往微國家百科閱讀完整條目內容）", color=discord.Color.blue())
         if res["others"]:
             emb.add_field(name="�� 相關條目", value="、".join(res["others"]), inline=False)
-        emb.set_footer(text="資料來源：微國家百科 Micropedia (micropedia.site)")
+        emb.set_footer(text="資料來源：微國家百科 Micropedia (www.micropedia.site)")
         await interaction.followup.send(embed=emb)
 
 async def setup(bot):
