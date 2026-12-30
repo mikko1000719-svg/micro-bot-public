@@ -131,10 +131,13 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
   <section id="news" style="max-width:1100px;margin:48px auto 60px;padding:0 20px;">
     <h2 style="color:#f59e0b;border-bottom:1px solid #1e293b;padding-bottom:10px;">微國國家級公報與系統更新日誌（點擊卡片閱讀全文）</h2>
     <div id="newsTabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
-      <button class="ntab" onclick="setNewsTab('ALL',this)" style="background:#f59e0b;color:#000;border:none;padding:7px 15px;border-radius:6px;font-weight:bold;cursor:pointer;">全部公報</button>
-      <button class="ntab" onclick="setNewsTab('國家公報',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 15px;border-radius:6px;cursor:pointer;">國家公報</button>
-      <button class="ntab" onclick="setNewsTab('娛樂',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 15px;border-radius:6px;cursor:pointer;">娛樂與社群</button>
-      <button class="ntab" onclick="setNewsTab('編輯',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 15px;border-radius:6px;cursor:pointer;">系統編輯報告</button>
+      <button class="ntab" onclick="setNewsTab('ALL',this)" style="background:#f59e0b;color:#000;border:none;padding:7px 14px;border-radius:6px;font-weight:bold;cursor:pointer;">全部公報</button>
+      <button class="ntab" onclick="setNewsTab('國家政令',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 14px;border-radius:6px;cursor:pointer;">國家政令</button>
+      <button class="ntab" onclick="setNewsTab('外交建交',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 14px;border-radius:6px;cursor:pointer;">外交建交</button>
+      <button class="ntab" onclick="setNewsTab('軍事安全',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 14px;border-radius:6px;cursor:pointer;">軍事安全</button>
+      <button class="ntab" onclick="setNewsTab('選舉人事',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 14px;border-radius:6px;cursor:pointer;">選舉人事</button>
+      <button class="ntab" onclick="setNewsTab('娛樂',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 14px;border-radius:6px;cursor:pointer;">娛樂與社群</button>
+      <button class="ntab" onclick="setNewsTab('編輯',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 14px;border-radius:6px;cursor:pointer;">系統編輯報告</button>
     </div>
     <div id="newsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px;margin-top:16px;">載入公報中...</div>
     <div id="newsPager" style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:22px;"></div>
