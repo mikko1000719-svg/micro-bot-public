@@ -16,11 +16,14 @@ def get_gemini_key():
     return ""
 
 def classify_news(nation, text):
+    s = text.strip()
+    if len(s) < 12 or any(w in s for w in ("哈哈", "笑死", "測試", "test", "666", "？？？", "！！！")):
+        return "玩笑雜談", "趣聞雜談"
     key = get_gemini_key()
     if not key or len(text.strip()) < 3:
         return "玩笑雜談", "�� 趣聞雜談"
     prompt = f"你是微國新聞總編。來自「{nation}」的公告：\n{text[:700]}\n請判斷屬於以下哪一類（只回覆其中一個詞）：國家公報、娛樂新聞、玩笑雜談"
-    api = "https://" + "https://googleapis.com" + f"/v1beta/models/gemini-2.0-flash:generateContent?key={key}"
+    api = "https://" + "generativelanguage." + "googleapis.com" + f"/v1beta/models/gemini-2.0-flash:generateContent?key={key}"
     try:
         req = urllib.request.Request(api, data=json.dumps({"contents":[{"parts":[{"text":prompt}]}]}).encode(), headers={"Content-Type":"application/json"})
         ans = json.loads(urllib.request.urlopen(req, timeout=8).read())["candidates"][0]["content"]["parts"][0]["text"].strip()
@@ -126,6 +129,11 @@ class WeiguoNewsSync(commands.Cog):
         doc_no = f"聯訊字第 {now.strftime('%Y%m%d')}-{cnt:02d} 號"
         first_line = (clean_text.splitlines()[0] if clean_text else f"{nation} 最新媒體公報")[:42]
         cover = next((m for m in saved_media if not m.endswith((".mp4", ".mov", ".webm"))), "")
+        if not cover:
+            import base64
+            ns = "http://" + "www." + "w3.org" + "/2000/svg"
+            svg = f'<svg xmlns="{ns}" width="800" height="340"><rect width="800" height="340" fill="#0f172a"/><rect x="24" y="24" width="752" height="292" rx="12" fill="none" stroke="#fbbf24" stroke-width="2"/><text x="400" y="120" font-size="20" fill="#fbbf24" text-anchor="middle" font-family="sans-serif" font-weight="bold">{doc_no}</text><text x="400" y="178" font-size="26" fill="#ffffff" text-anchor="middle" font-family="sans-serif" font-weight="bold">{nation[:22]}</text><text x="400" y="225" font-size="18" fill="#94a3b8" text-anchor="middle" font-family="sans-serif">{tag} ｜ {day_str}</text></svg>'
+            cover = "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
         c.execute("INSERT INTO news(title,tag,summary,img,ts,doc_no,dept,author,body,media_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
                   (f"【{nation}】{first_line}", tag, (clean_text[:110] or "點擊查看完整圖影公報"), cover, day_str, doc_no, nation, editor, clean_text or "請參閱下方完整附件圖表與影片。", json.dumps(saved_media)))
         c.commit(); c.close()

@@ -129,14 +129,15 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
   </section>
 
   <section id="news" style="max-width:1100px;margin:48px auto 60px;padding:0 20px;">
-    <h2 style="color:#f59e0b;border-bottom:1px solid #1e293b;padding-bottom:10px;">�� 微國國家級公報與系統更新日誌（點擊卡片閱讀全文）</h2>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-      <button onclick="filterNews('ALL')" style="background:#f59e0b;color:#000;border:none;padding:6px 14px;border-radius:6px;font-weight:bold;cursor:pointer;">全部公報</button>
-      <button onclick="filterNews('國家公報')" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:6px 14px;border-radius:6px;cursor:pointer;">��️ 國家公報</button>
-      <button onclick="filterNews('娛樂')" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:6px 14px;border-radius:6px;cursor:pointer;">�� 娛樂與社群</button>
-      <button onclick="filterNews('編輯報告')" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:6px 14px;border-radius:6px;cursor:pointer;">�� 系統編輯報告</button>
+    <h2 style="color:#f59e0b;border-bottom:1px solid #1e293b;padding-bottom:10px;">微國國家級公報與系統更新日誌（點擊卡片閱讀全文）</h2>
+    <div id="newsTabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
+      <button class="ntab" onclick="setNewsTab('ALL',this)" style="background:#f59e0b;color:#000;border:none;padding:7px 15px;border-radius:6px;font-weight:bold;cursor:pointer;">全部公報</button>
+      <button class="ntab" onclick="setNewsTab('國家公報',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 15px;border-radius:6px;cursor:pointer;">國家公報</button>
+      <button class="ntab" onclick="setNewsTab('娛樂',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 15px;border-radius:6px;cursor:pointer;">娛樂與社群</button>
+      <button class="ntab" onclick="setNewsTab('編輯',this)" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:7px 15px;border-radius:6px;cursor:pointer;">系統編輯報告</button>
     </div>
     <div id="newsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px;margin-top:16px;">載入公報中...</div>
+    <div id="newsPager" style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:22px;"></div>
   </section>
 
   <div id="newsModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9999;overflow-y:auto;padding:30px 16px;">
@@ -152,7 +153,7 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
         </div>
         <h2 id="nmTitle" style="margin:0 0 10px;color:#fff;font-size:22px;line-height:1.4;"></h2>
         <div style="font-size:13px;color:#94a3b8;margin-bottom:18px;background:#0b0f17;padding:10px 14px;border-radius:8px;border-left:3px solid #f59e0b;">
-          ��️ <strong>發布機關</strong>：<span id="nmDept"></span> ｜ ✍️ <strong>核定編者</strong>：<span id="nmAuthor"></span> ｜ �� <strong>發布日期</strong>：<span id="nmTs"></span>
+          <strong>發布機關</strong>：<span id="nmDept"></span> ｜ <strong>核定編者</strong>：<span id="nmAuthor"></span> ｜ <strong>發布日期</strong>：<span id="nmTs"></span>
         </div>
         <div id="nmMedia" style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px;"></div>
         <div id="nmBody" style="color:#e2e8f0;font-size:15px;line-height:1.8;white-space:pre-wrap;"></div>
@@ -161,24 +162,21 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
   </div>
 
   <script>
-    window._newsList = [];
-    function filterNews(tag){const list=tag==='ALL'?window._newsList:window._newsList.filter(x=>(x.tag||'').includes(tag));renderNewsGrid(list);}
-    function renderNewsGrid(arr){document.getElementById("newsGrid").innerHTML=arr.map(n=>{const idx=window._newsList.indexOf(n);return `<div onclick="openNews(${idx})" style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;cursor:pointer;" onmouseover="this.style.borderColor='#f59e0b'" onmouseout="this.style.borderColor='#1e293b'"><img src="${n.img}" style="width:100%;height:170px;object-fit:cover;"><div style="padding:16px;"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="background:rgba(245,158,11,0.15);color:#f59e0b;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:bold;">${n.tag}</span><small style="color:#64748b;font-family:monospace;">${n.docNo}</small></div><h3 style="margin:10px 0 8px;font-size:16px;color:#fff;">${n.title}</h3><p style="margin:0 0 12px;color:#94a3b8;font-size:13px;line-height:1.5;">${n.summary}</p><div style="font-size:12px;color:#64748b;border-top:1px solid #1e293b;padding-top:8px;display:flex;justify-content:space-between;"><span>編者：${n.author}</span><span style="color:#f59e0b;font-weight:bold;">閱讀詳細公報 &rarr;</span></div></div></div>`;}).join("");}
-    function openNews(idx){
-      const n = window._newsList[idx]; if(!n) return;
-      nmImg.src = n.img || ""; nmImg.style.display = n.img ? "block" : "none";
-      nmTag.textContent = n.tag; nmDoc.textContent = n.docNo;
-      nmTitle.textContent = n.title; nmDept.textContent = n.dept;
-      nmAuthor.textContent = n.author; nmTs.textContent = n.ts;
-      nmBody.textContent = n.body || n.summary;
-      const ms = n.media || [];
-      nmMedia.innerHTML = ms.map(u => u.match(/\.(mp4|mov|webm)$/i) ? `<video src="${u}" controls style="width:100%;border-radius:8px;border:1px solid #1e293b;"></video>` : `<img src="${u}" style="width:100%;border-radius:8px;border:1px solid #1e293b;">`).join("");
-      newsModal.style.display = "block";
+    window._newsAll = []; window._newsCur = []; window._newsPage = 1; const PER_PAGE = 6;
+    function setNewsTab(tag, btn){
+      document.querySelectorAll('.ntab').forEach(b=>{b.style.background='#1e293b';b.style.color='#fff';b.style.border='1px solid #334155';});
+      if(btn){btn.style.background='#f59e0b';btn.style.color='#000';btn.style.border='none';}
+      window._newsCur = tag==='ALL' ? window._newsAll : window._newsAll.filter(x=>(x.tag||'').includes(tag));
+      window._newsPage = 1;
+      renderNewsPage();
     }
-    fetch("/api/news").then(r=>r.json()).then(d=>{
-      window._newsList = d.items || []; renderNewsGrid(window._newsList); return;
-      document.getElementById("newsGrid").innerHTML = window._newsList.map((n,i)=>`
-        <div onclick="openNews(${i})" style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;cursor:pointer;transition:transform 0.15s;" onmouseover="this.style.borderColor='#f59e0b'" onmouseout="this.style.borderColor='#1e293b'">
+    function renderNewsPage(){
+      const total = Math.max(1, Math.ceil(window._newsCur.length / PER_PAGE));
+      if(window._newsPage > total) window._newsPage = total;
+      const slice = window._newsCur.slice((window._newsPage-1)*PER_PAGE, window._newsPage*PER_PAGE);
+      document.getElementById("newsGrid").innerHTML = slice.length ? slice.map(n=>{
+        const idx = window._newsAll.indexOf(n);
+        return `<div onclick="openNews(${idx})" style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;cursor:pointer;" onmouseover="this.style.borderColor='#f59e0b'" onmouseout="this.style.borderColor='#1e293b'">
           <img src="${n.img}" style="width:100%;height:170px;object-fit:cover;">
           <div style="padding:16px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -192,8 +190,32 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
               <span style="color:#f59e0b;font-weight:bold;">閱讀詳細公報 &rarr;</span>
             </div>
           </div>
-        </div>`).join("");
-    });
+        </div>`;
+      }).join("") : '<div style="color:#94a3b8;padding:20px;">此分類目前尚無公報紀錄</div>';
+      let pHtml = '';
+      if(total > 1){
+        pHtml += `<button onclick="window._newsPage=Math.max(1,window._newsPage-1);renderNewsPage()" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:6px 12px;border-radius:6px;cursor:pointer;">&laquo; 上一頁</button>`;
+        for(let i=1;i<=total;i++){
+          const act = i===window._newsPage;
+          pHtml += `<button onclick="window._newsPage=${i};renderNewsPage()" style="background:${act?'#f59e0b':'#1e293b'};color:${act?'#000':'#fff'};border:none;padding:6px 12px;border-radius:6px;font-weight:bold;cursor:pointer;">${i}</button>`;
+        }
+        pHtml += `<button onclick="window._newsPage=Math.min(${total},window._newsPage+1);renderNewsPage()" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:6px 12px;border-radius:6px;cursor:pointer;">下一頁 &raquo;</button>`;
+      }
+      document.getElementById("newsPager").innerHTML = pHtml;
+    }
+    function openNews(idx){
+      const n = window._newsAll[idx]; if(!n) return;
+      nmImg.src = n.img || ""; nmImg.style.display = n.img ? "block" : "none";
+      nmTag.textContent = n.tag; nmDoc.textContent = n.docNo;
+      nmTitle.textContent = n.title; nmDept.textContent = n.dept;
+      nmAuthor.textContent = n.author; nmTs.textContent = n.ts;
+      const ms = n.media || [];
+      nmMedia.innerHTML = ms.map(u => u.match(/\.(mp4|mov|webm)$/i) ? `<video src="${u}" controls style="width:100%;border-radius:8px;border:1px solid #1e293b;"></video>` : `<img src="${u}" style="width:100%;border-radius:8px;border:1px solid #1e293b;">`).join("");
+      nmBody.textContent = n.body || n.summary;
+      newsModal.style.display = "block";
+    }
+    fetch("/api/news").then(r=>r.json()).then(d=>{ window._newsAll = d.items || []; setNewsTab('ALL', document.querySelector('.ntab')); });
   </script>
+
 </body>
 </html>
