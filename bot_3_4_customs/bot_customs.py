@@ -466,6 +466,45 @@ class CustomsBot(discord.Client):
         except Exception:
             return
         for row in rows:
+            uid_int = int(row["user_id"])
+            if row["action"] == "kick_main":
+                if customs_id:
+                    cg = self.get_guild(int(customs_id))
+                    if cg and cg.get_member(uid_int):
+                        await self.kick_member(cg, cg.get_member(uid_int), "入境許可證已撤銷（海關驅逐）")
+                if main_guild_id:
+                    mg = self.get_guild(int(main_guild_id))
+                    if mg and mg.get_member(uid_int):
+                        await self.kick_member(mg, mg.get_member(uid_int), "入境許可證已撤銷（母伺服器同步驅逐）")
+                try:
+                    u_obj = await self.fetch_user(uid_int)
+                    await self._kick_from_all_nations(customs_id, u_obj, "入境許可證已撤銷（跨國同步驅逐）")
+                except Exception:
+                    pass
+                db.finish_role_assignment(row["id"], status="done")
+            if row["action"] == "grant" and main_guild_id:
+                mg = self.get_guild(int(main_guild_id))
+                if mg:
+                    hall = discord.utils.get(mg.text_channels, name="查驗大廳")
+                    if hall is None:
+                        try: hall = await mg.create_text_channel("查驗大廳")
+                        except Exception: hall = None
+                    if hall:
+                        conn = db.get_conn()
+                        c_row = conn.execute("SELECT * FROM certificates WHERE user_id=? AND revoked=0 ORDER BY issued_at DESC LIMIT 1", (uid_int,)).fetchone()
+                        a_row = conn.execute("SELECT * FROM applications WHERE user_id=? ORDER BY id DESC LIMIT 1", (uid_int,)).fetchone()
+                        conn.close()
+                        serial_txt = c_row["serial"] if c_row else "已核發"
+                        from_txt = a_row["from_server"] if a_row else "未填寫"
+                        reason_txt = a_row["reason"] if a_row else "通過審核"
+                        v_emb = discord.Embed(
+                            title="�� 母伺服器查驗大廳｜新入境旅客自動查驗證明",
+                            description=f"請現場海關人員核對剛通過審核之旅客證件：\n・**旅客帳號**：<@{uid_int}> (`{uid_int}`)\n・**許可證編號**：`{serial_txt}`\n・**原屬國連結與護照**：{from_txt}\n・**入境事由**：{reason_txt}",
+                            color=discord.Color.green()
+                        )
+                        try: await hall.send(content=f"�� <@{uid_int}> 請出示證件配合現場海關人員查驗！", embed=v_emb, view=InspectView(uid_int))
+                        except Exception: pass
+                continue
             guild = self.get_guild(int(row["guild_id"]))
             if guild is None:
                 db.finish_role_assignment(row["id"], status="guild_not_found")
@@ -1430,35 +1469,33 @@ async def 黑名單(
             await interaction.followup.send(embed=discord.Embed(title=f"�� 海關黑名單（第 {pi}/{len(chunks)} 頁）", description=ch, color=discord.Color.dark_red()))
 
 
-@bot.tree.command(name="踢出同步", description="依本國獨立黑名單執行踢出同步（預設不套用他國或全域名單，防止跨國誤踢）")
-@app_commands.describe(mode="選擇同步範圍（建議維持僅限本國獨立黑名單，避免不同國家名單衝突誤踢）")
+@bot.tree.command(name="踢出同步", description="依黑名單與已撤銷許可證名單執行本伺服器踢出同步")
+@app_commands.describe(mode="選擇同步範圍")
 @app_commands.choices(mode=[
-    app_commands.Choice(name="僅限本國獨立黑名單（安全防誤踢）", value="local_only"),
-    app_commands.Choice(name="本國黑名單 ＋ 全域黑名單", value="include_global"),
+    app_commands.Choice(name="僅本國黑名單＋已撤銷證件者（預設安全模式）", value="local"),
+    app_commands.Choice(name="含全域黑名單＋本國黑名單＋已撤銷證件者", value="global"),
 ])
-@require_admin()
 async def 踢出同步(interaction: discord.Interaction, mode: app_commands.Choice[str] = None):
-    await interaction.response.defer()
-    use_global = (mode is not None and mode.value == "include_global")
+    if not staff_or_admin(interaction):
+        return await interaction.response.send_message("❌ 僅限管理員或海關人員使用。", ephemeral=True)
+    await interaction.response.defer(ephemeral=True)
     g = interaction.guild
-    rows = db.blacklist_all()
-    target_ids = set()
-    for r in rows:
-        rgid = str(r["guild_id"]) if ("guild_id" in r.keys() and r["guild_id"]) else "GLOBAL"
-        if rgid == str(g.id) or (use_global and rgid == "GLOBAL"):
-            target_ids.add(int(r["user_id"]))
+    use_global = (mode is not None and mode.value == "global")
+    conn = db.get_conn()
+    revoked_ids = {int(r[0]) for r in conn.execute("SELECT DISTINCT user_id FROM certificates WHERE revoked=1").fetchall()}
+    valid_ids = {int(r[0]) for r in conn.execute("SELECT DISTINCT user_id FROM certificates WHERE revoked=0").fetchall()}
+    conn.close()
+    revoked_only = revoked_ids - valid_ids
     kicked = 0
     for m in list(g.members):
-        if not m.bot and m.id in target_ids:
+        if m.bot or m.id == g.owner_id: continue
+        is_bl = db.blacklist_has_scoped(m.id, str(g.id)) if not use_global else (db.blacklist_has_scoped(m.id, str(g.id)) or db.blacklist_has_scoped(m.id, "GLOBAL"))
+        if is_bl or (m.id in revoked_only):
             try:
-                await g.kick(m, reason=f"海關踢出同步（模式：{'含全域' if use_global else '僅本國獨立名單'}）")
+                await g.kick(m, reason="海關黑名單或已撤銷許可證踢出同步")
                 kicked += 1
-            except Exception:
-                pass
-    scope_txt = "本國獨立黑名單 ＋ 全域黑名單" if use_global else "僅限本國獨立黑名單（已隔離他國名單防誤踢）"
-    await interaction.followup.send(f"✅ **踢出同步完成**\n・**套用範圍**：{scope_txt}\n・**本伺服器實際踢出**：`{kicked}` 人")
-
-
+            except Exception: pass
+    await interaction.followup.send(f"✅ **踢出同步完成**｜本伺服器實際踢出：`{kicked}` 人")
 
 @bot.tree.command(name="查驗證件", description="要求並查驗新進旅客或目標成員的入境許可證與護照狀態")
 @app_commands.describe(member="要查驗證件的旅客")

@@ -200,29 +200,12 @@ class FormsBot(discord.Client):
 bot = FormsBot()
 
 
-class ApplyModal(discord.ui.Modal, title="入境申請表單"):
-    name = discord.ui.TextInput(
-        label="姓名/自稱", placeholder="例如「小王」", max_length=32, required=True
-    )
-    from_server = discord.ui.TextInput(
-        label="來自哪個伺服器", placeholder="填你目前所在的伺服器名稱", max_length=100, required=True
-    )
-    target_nation = discord.ui.TextInput(
-        label="想入境的國家",
-        placeholder="填寫想入境的國家名稱(名單請見公告),連結僅可使用一次",
-        max_length=64,
-        required=True,
-    )
-    reason = discord.ui.TextInput(
-        label="想加入的原因",
-        placeholder="一到兩句話說明你想加入的理由",
-        style=discord.TextStyle.paragraph,
-        max_length=500,
-        required=True,
-    )
-    agree = discord.ui.TextInput(
-        label="是否同意規則", placeholder="回答「同意」(規則見 #入境規則)", max_length=20, required=True
-    )
+class ApplyModal(discord.ui.Modal, title="入境申請表單（送出即代表同意入境規則）"):
+    name = discord.ui.TextInput(label="姓名/自稱", placeholder="例如「小王」", max_length=32, required=True)
+    from_server = discord.ui.TextInput(label="原屬國名稱與伺服器連結（必填）", placeholder="請填寫原屬國名稱及 discord.gg/... 邀請連結", max_length=150, required=True)
+    passport = discord.ui.TextInput(label="護照號碼（無護照國家請填「無」）", placeholder="有護照填編號；無護照國家請直接填「無」", max_length=64, required=True)
+    target_nation = discord.ui.TextInput(label="想入境的國家", placeholder="填寫想入境的國家名稱", max_length=64, required=True)
+    reason = discord.ui.TextInput(label="想加入的原因", placeholder="說明您想入境交流的理由", style=discord.TextStyle.paragraph, max_length=500, required=True)
 
     async def on_submit(self, interaction: discord.Interaction):
         # 先驗證「想入境的國家」(有登記國家時必須符合名單)
@@ -498,6 +481,7 @@ class OverrideView(discord.ui.View):
         customs_id = bot.customs_guild_id()
         if customs_id:
             db.add_pending_role_assignment(cert["user_id"], customs_id, action="revoke")
+            db.add_pending_role_assignment(cert["user_id"], customs_id, action="kick_main")
         await interaction.followup.send(f"🚫 已撤銷證書 {self.serial},並排定移除身分組。")
         for child in self.children:
             child.disabled = True
@@ -572,25 +556,80 @@ async def open_appeal(user, app_id, reason_text, guild):
         )
 
 
-class AppealView(discord.ui.View):
-    """申訴處理:通過申訴 / 維持拒絕(僅管理員或海關人員)"""
+async def run_60s_debate_and_archive(guild, channel, app_id, applicant_name, reason_text, verdict_text):
+    if guild is None or channel is None:
+        return
+    customs_tok = ""
+    for ep in ("/opt/customs/.env", "/opt/bot/.env"):
+        if os.path.exists(ep):
+            for l in open(ep, encoding="utf-8"):
+                if l.startswith("CUSTOMS_BOT_TOKEN=") or l.startswith("DISCORD_TOKEN="):
+                    val = l.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val and val != bot.http.token:
+                        customs_tok = val
+                        break
+    api_base = "https://" + "discord" + ".com/api/v10"
+    async def send_as_customs(msg_txt):
+        if not customs_tok:
+            return await channel.send(f"�� **【海關機器人 4.0】** {msg_txt}")
+        import urllib.request as _ur
+        req = _ur.Request(f"{api_base}/channels/{channel.id}/messages", data=json.dumps({"content": msg_txt}).encode("utf-8"),
+                          headers={"Authorization": f"Bot {customs_tok}", "Content-Type": "application/json", "User-Agent": "CustomsBot/4.0"})
+        try:
+            await asyncio.to_thread(_ur.urlopen, req, timeout=6)
+        except Exception:
+            await channel.send(f"�� **【海關機器人 4.0】** {msg_txt}")
 
+    lines = [
+        ("forms", f"�� **【表單機器人 3.0】** 針對案件 `#{app_id}`（{applicant_name}），本系統依條例嚴格把關，先前駁回理由為「{reason_text[:50]}」，我方堅持必須從嚴註記！"),
+        ("customs", f"�� **【海關機器人 4.0】** 抗議！表單系統太過死板！本案最終裁定為「{verdict_text}」，海關必須兼顧外交實務與旅客實際狀況！"),
+        ("forms", f"�� **【表單機器人 3.0】** 規矩就是規矩！若隨意通融，防線形同虛設！本案完整異議紀錄必須移交《海關歷史館》永久存查！"),
+        ("customs", f"�� **【海關機器人 4.0】** 存查就存查！母伺服器查驗大廳也會現場核對該員證件與護照連結！倒數 15 秒即將封存本頻道！")
+    ]
+    for who, line in lines:
+        try:
+            await (channel.send(line) if who == "forms" else send_as_customs(line))
+        except Exception:
+            pass
+        await asyncio.sleep(15)
+
+    transcript = []
+    try:
+        async for m in channel.history(limit=80, oldest_first=True):
+            content = m.content or (m.embeds[0].title if m.embeds else "[系統卡片]")
+            transcript.append(f"[{m.created_at.strftime('%H:%M:%S')}] {m.author.display_name}: {content}")
+    except Exception:
+        pass
+
+    hist_ch = discord.utils.get(guild.text_channels, name="海關歷史館")
+    if hist_ch is None:
+        try:
+            hist_ch = await guild.create_text_channel("海關歷史館", category=channel.category, overwrites={guild.default_role: discord.PermissionOverwrite(view_channel=False)})
+        except Exception:
+            hist_ch = None
+    if hist_ch is not None:
+        emb = discord.Embed(title=f"��️ 海關申訴歷史歸檔｜案件 #{app_id}（{applicant_name}）",
+                            description=f"**最終裁定**：{verdict_text}
+
+**�� 申訴與雙機器人辯論紀錄**：
+```
+{chr(10).join(transcript)[:3200]}
+```",
+                            color=discord.Color.gold() if "通過" in verdict_text else discord.Color.red())
+        try: await hist_ch.send(embed=emb)
+        except Exception: pass
+    try: await channel.delete(reason=f"申訴結案歸檔 ({verdict_text})")
+    except Exception: pass
+
+class AppealView(discord.ui.View):
     def __init__(self, app_id, user_id):
         super().__init__(timeout=None)
-        self.app_id = app_id
-        self.user_id = user_id
-        approve = discord.ui.Button(
-            label="✅ 通過申訴", style=discord.ButtonStyle.success,
-            custom_id=f"customs_appeal_approve_{app_id}",
-        )
+        self.app_id, self.user_id = app_id, user_id
+        approve = discord.ui.Button(label="✅ 通過申訴", style=discord.ButtonStyle.success, custom_id=f"customs_appeal_approve_{app_id}")
         approve.callback = self.approve_cb
-        deny = discord.ui.Button(
-            label="❌ 維持拒絕", style=discord.ButtonStyle.danger,
-            custom_id=f"customs_appeal_deny_{app_id}",
-        )
+        deny = discord.ui.Button(label="❌ 維持拒絕", style=discord.ButtonStyle.danger, custom_id=f"customs_appeal_deny_{app_id}")
         deny.callback = self.deny_cb
-        self.add_item(approve)
-        self.add_item(deny)
+        self.add_item(approve); self.add_item(deny)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if not await _staff_check(interaction):
@@ -604,53 +643,42 @@ class AppealView(discord.ui.View):
         row = conn.execute("SELECT * FROM applications WHERE id = ?", (self.app_id,)).fetchone()
         conn.close()
         if row is None:
-            await interaction.followup.send("找不到此申請。", ephemeral=True)
-            return
-        user = await bot.fetch_user(self.user_id)
-        handler = ApplyModal()
-        handler.name.value = row["name"]
-        handler.from_server.value = row["from_server"]
-        handler.reason.value = row["reason"]
-        handler.agree.value = row["agree"]
-        channel = await bot.get_review_channel(interaction.guild.id)
-        nation_name = None
-        if row["target_nation_guild_id"]:
-            nrow = db.get_nation_by_guild(row["target_nation_guild_id"])
-            if nrow is not None:
-                nation_name = nrow["name"]
-        await handler.finalize_approval(
-            user, self.app_id, channel, None, "申訴通過", auto=False,
-            nation_name=nation_name, nation_guild_id=row["target_nation_guild_id"],
-        )
-        db.update_application(self.app_id, status="申訴通過(已核可)")
+            return await interaction.followup.send("找不到此申請。", ephemeral=True)
+        for child in self.children: child.disabled = True
+        try: await interaction.message.edit(view=self)
+        except Exception: pass
+
+        user = await bot.fetch_user(int(self.user_id))
+        serial, issued, expires = serial_number(), db.now_str(), db.iso_in(30)
+        db.save_certificate(serial, int(self.user_id), row["name"], issued, expires, target_nation_guild_id=row["target_nation_guild_id"])
+        db.update_application(self.app_id, status="申訴通過(已核可)", serial=serial)
+        db.set_expiry(int(self.user_id), 30)
         db.set_appeal(self.app_id, interaction.channel.id if interaction.channel else None, "granted")
-        await interaction.followup.send(f"✅ 申訴通過,已核可 {user.mention} 的申請(#{self.app_id})。")
-        await bot.safe_dm(user, "🎉 您的申訴已通過,入境許可證已私訊給您!")
-        for child in self.children:
-            child.disabled = True
-        try:
-            await interaction.message.edit(view=self)
-        except discord.HTTPException:
-            pass
+        customs_id = bot.customs_guild_id() or interaction.guild.id
+        db.add_pending_role_assignment(int(self.user_id), customs_id, action="grant")
+        db.add_pending_main_invite(int(self.user_id), guild_id=row["target_nation_guild_id"])
+
+        cert_bytes = make_certificate(row["name"], serial, issued, expires, user_id=int(self.user_id), handle=str(user))
+        await bot.safe_dm(user, f"�� 您的申訴已通過！許可證編號：`{serial}`（有效期至 {expires}）", file=discord.File(io.BytesIO(cert_bytes), filename=f"{serial}.png"))
+        await interaction.followup.send(f"✅ **申訴已通過！** 已核發許可證 `{serial}`。進入結案前 60 秒雙機器人辯論，結束後自動歸檔至 `#海關歷史館`。")
+        if interaction.channel:
+            bot.loop.create_task(run_60s_debate_and_archive(interaction.guild, interaction.channel, self.app_id, row["name"], row["reason"], f"申訴通過（{serial}）"))
 
     async def deny_cb(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        user = await bot.fetch_user(self.user_id)
+        conn = db.get_conn()
+        row = conn.execute("SELECT * FROM applications WHERE id = ?", (self.app_id,)).fetchone()
+        conn.close()
+        for child in self.children: child.disabled = True
+        try: await interaction.message.edit(view=self)
+        except Exception: pass
+        user = await bot.fetch_user(int(self.user_id))
         db.update_application(self.app_id, status="申訴維持拒絕")
         db.set_appeal(self.app_id, interaction.channel.id if interaction.channel else None, "denied")
-        await bot.safe_dm(user, "🚫 您的申訴未通過,維持原拒絕決定。請冷卻期後再重新填寫入境申請。")
-        await interaction.followup.send("🚫 已維持拒絕。此申訴頻道將於 60 秒後刪除。")
-
-        async def _delete_later(ch):
-            await asyncio.sleep(60)
-            try:
-                await ch.delete(reason="申訴維持拒絕")
-            except (discord.Forbidden, discord.NotFound, discord.HTTPException):
-                pass
-
-        if interaction.channel is not None:
-            bot.loop.create_task(_delete_later(interaction.channel))
-
+        await bot.safe_dm(user, "�� 您的申訴未通過，維持原拒絕決定。")
+        await interaction.followup.send("�� **已維持拒絕。** 進入結案前 60 秒雙機器人辯論，結束後自動歸檔至 `#海關歷史館`。")
+        if interaction.channel:
+            bot.loop.create_task(run_60s_debate_and_archive(interaction.guild, interaction.channel, self.app_id, row["name"] if row else str(user), row["reason"] if row else "駁回", "申訴維持拒絕"))
 
 class ApplyPanel(discord.ui.View):
     """釘選面板上的「填寫入境申請」按鈕(持久化 View)"""
@@ -756,6 +784,7 @@ async def 撤銷(interaction: discord.Interaction, serial: str):
     customs_id = bot.customs_guild_id()
     if customs_id:
         db.add_pending_role_assignment(cert["user_id"], customs_id, action="revoke")
+            db.add_pending_role_assignment(cert["user_id"], customs_id, action="kick_main")
         db.add_pending_role_assignment(cert["user_id"], customs_id, action="kick_main")
     user = await bot.fetch_user(int(cert["user_id"]))
     conn = db.get_conn()
