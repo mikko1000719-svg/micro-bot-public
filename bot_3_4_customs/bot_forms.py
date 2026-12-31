@@ -25,6 +25,12 @@ if not TOKEN:
     raise SystemExit("請在 .env 或環境變數中設定 DISCORD_TOKEN_FORMS")
 
 intents = discord.Intents.default()
+intents.message_content = True
+intents.guilds = True
+intents.guild_messages = True
+intents.message_content = True
+intents.guilds = True
+intents.guild_messages = True
 intents.members = True
 
 
@@ -198,7 +204,7 @@ class FormsBot(discord.Client):
             if rev_ch:
                 emb = discord.Embed(title=f"�� 旅客補交護照圖片｜案件 #{app_id}（{app_name}）", description=f"申請人 {message.author.mention} 已上傳護照圖片供海關查驗：", color=discord.Color.blue())
                 emb.set_image(url=img_att.url)
-                await rev_ch.send(embed=emb)
+                await rev_ch.send(embed=emb, view=ReviewView(app_id, int(interaction.user.id)) if app_id else None)
             try:
                 await message.reply("✅ 已收到您的護照圖片並同步傳送給海關查驗官！", mention_author=False)
             except Exception:
@@ -715,6 +721,47 @@ class AppealView(discord.ui.View):
         if interaction.channel:
             bot.loop.create_task(run_60s_debate_and_archive(interaction.guild, interaction.channel, self.app_id, row["name"] if row else str(user), row["reason"] if row else "駁回", "申訴維持拒絕"))
 
+class PassportConfirmView(discord.ui.View):
+    def __init__(self, user_id):
+        super().__init__(timeout=None)
+        self.user_id = int(user_id)
+
+    @discord.ui.button(label="�� 我已傳好圖片，點此送交海關", style=discord.ButtonStyle.success, custom_id="passport_img_confirm_btn")
+    async def confirm_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.user_id:
+            return await interaction.response.send_message("❌ 只有申請人本人可以點擊此按鈕。", ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
+        img_url = None
+        async for m in interaction.channel.history(limit=20):
+            if m.author.id == self.user_id and m.attachments:
+                att = next((a for a in m.attachments if (a.content_type or "").startswith("image/") or a.filename.lower().endswith((".png",".jpg",".jpeg",".webp",".gif"))), None)
+                if att:
+                    img_url = att.url
+                    break
+        if not img_url:
+            return await interaction.followup.send("⚠️ 還沒偵測到您上傳的圖片！請先在聊天框按左下角「+」上傳護照圖片送出後，再點一次此按鈕。", ephemeral=True)
+        conn = db.get_conn()
+        row = conn.execute("SELECT * FROM applications WHERE user_id=? ORDER BY id DESC LIMIT 1", (str(self.user_id),)).fetchone()
+        app_id = row["id"] if row else 0
+        app_name = row["name"] if row else interaction.user.display_name
+        if row:
+            old_fs = row["from_server"] or ""
+            new_fs = old_fs.replace("護照：上傳", f"護照圖片：{img_url}") if "護照：上傳" in old_fs else f"{old_fs} ｜ 護照圖片：{img_url}"
+            conn.execute("UPDATE applications SET from_server=? WHERE id=?", (new_fs, app_id))
+            conn.commit()
+        conn.close()
+        rev_ch = await bot.get_review_channel(interaction.guild.id)
+        if rev_ch:
+            emb = discord.Embed(title=f"�� 旅客補交護照圖片｜案件 #{app_id}（{app_name}）", description=f"申請人 {interaction.user.mention} 已上傳護照圖片供海關查驗：", color=discord.Color.blue())
+            emb.set_image(url=img_url)
+            await rev_ch.send(embed=emb, view=ReviewView(app_id, int(interaction.user.id)) if app_id else None)
+        await interaction.followup.send("✅ **已成功擷取您的護照圖片並轉交海關查驗官！** 討論串即將封存。", ephemeral=True)
+        if isinstance(interaction.channel, discord.Thread):
+            await asyncio.sleep(3)
+            try: await interaction.channel.edit(archived=True, locked=True)
+            except Exception: pass
+
+
 class ApplyPanel(discord.ui.View):
     """釘選面板上的「填寫入境申請」按鈕(持久化 View)"""
 
@@ -836,6 +883,28 @@ async def 撤銷(interaction: discord.Interaction, serial: str):
     await interaction.response.send_message(
         f"🚫 已撤銷證書 {cert['serial']},並排定移除 {user.mention} 的身分組。"
     )
+
+
+@bot.tree.command(name="補交護照", description="直接上傳護照圖片檔案送交海關人員查驗")
+@app_commands.describe(圖片="請選擇您的護照圖片檔案")
+async def 補交護照(interaction: discord.Interaction, 圖片: discord.Attachment):
+    await interaction.response.defer(ephemeral=True)
+    conn = db.get_conn()
+    row = conn.execute("SELECT * FROM applications WHERE user_id=? ORDER BY id DESC LIMIT 1", (str(interaction.user.id),)).fetchone()
+    app_id = row["id"] if row else 0
+    app_name = row["name"] if row else interaction.user.display_name
+    if row:
+        old_fs = row["from_server"] or ""
+        new_fs = old_fs.replace("護照：上傳", f"護照圖片：{圖片.url}") if "護照：上傳" in old_fs else f"{old_fs} ｜ 護照圖片：{圖片.url}"
+        conn.execute("UPDATE applications SET from_server=? WHERE id=?", (new_fs, app_id))
+        conn.commit()
+    conn.close()
+    rev_ch = await bot.get_review_channel(interaction.guild.id)
+    if rev_ch:
+        emb = discord.Embed(title=f"�� 旅客補交護照圖片｜案件 #{app_id}（{app_name}）", description=f"申請人 {interaction.user.mention} 已透過指令上傳護照圖片：", color=discord.Color.blue())
+        emb.set_image(url=圖片.url)
+        await rev_ch.send(embed=emb, view=ReviewView(app_id, int(interaction.user.id)) if app_id else None)
+    await interaction.followup.send("✅ **已收到您的護照圖片並轉交海關查驗官！**", ephemeral=True)
 
 
 # 讓面板按鈕在機器人重啟後仍可運作
