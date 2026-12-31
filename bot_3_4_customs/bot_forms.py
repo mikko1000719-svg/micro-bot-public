@@ -481,7 +481,6 @@ class OverrideView(discord.ui.View):
         customs_id = bot.customs_guild_id()
         if customs_id:
             db.add_pending_role_assignment(cert["user_id"], customs_id, action="revoke")
-            db.add_pending_role_assignment(cert["user_id"], customs_id, action="kick_main")
         await interaction.followup.send(f"🚫 已撤銷證書 {self.serial},並排定移除身分組。")
         for child in self.children:
             child.disabled = True
@@ -609,12 +608,7 @@ async def run_60s_debate_and_archive(guild, channel, app_id, applicant_name, rea
             hist_ch = None
     if hist_ch is not None:
         emb = discord.Embed(title=f"��️ 海關申訴歷史歸檔｜案件 #{app_id}（{applicant_name}）",
-                            description=f"**最終裁定**：{verdict_text}
-
-**�� 申訴與雙機器人辯論紀錄**：
-```
-{chr(10).join(transcript)[:3200]}
-```",
+                            description=f"**最終裁定**：{verdict_text}\n\n**�� 申訴與雙機器人辯論紀錄**：\n```\n{chr(10).join(transcript)[:3200]}\n```",
                             color=discord.Color.gold() if "通過" in verdict_text else discord.Color.red())
         try: await hist_ch.send(embed=emb)
         except Exception: pass
@@ -784,7 +778,6 @@ async def 撤銷(interaction: discord.Interaction, serial: str):
     customs_id = bot.customs_guild_id()
     if customs_id:
         db.add_pending_role_assignment(cert["user_id"], customs_id, action="revoke")
-            db.add_pending_role_assignment(cert["user_id"], customs_id, action="kick_main")
         db.add_pending_role_assignment(cert["user_id"], customs_id, action="kick_main")
     user = await bot.fetch_user(int(cert["user_id"]))
     conn = db.get_conn()
