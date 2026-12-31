@@ -180,26 +180,35 @@ class FormsBot(discord.Client):
     async def on_message(self, message: discord.Message):
         if message.author.bot or not message.guild or not message.attachments:
             return
-        img_att = next((a for a in message.attachments if (a.content_type or "").startswith("image/")), None)
+        img_att = next((a for a in message.attachments if (a.content_type or "").startswith("image/") or a.filename.lower().endswith((".png",".jpg",".jpeg",".webp",".gif"))), None)
         if not img_att:
             return
+        is_passport_thread = isinstance(message.channel, discord.Thread) and "護照查驗" in message.channel.name
         conn = db.get_conn()
-        row = conn.execute("SELECT * FROM applications WHERE user_id=? AND from_server LIKE '%護照：上傳%' ORDER BY id DESC LIMIT 1", (str(message.author.id),)).fetchone()
-        if row:
-            conn.execute("UPDATE applications SET from_server=? WHERE id=?", (row["from_server"].replace("護照：上傳", f"護照圖片：{img_att.url}"), row["id"]))
-            conn.commit()
+        row = conn.execute("SELECT * FROM applications WHERE user_id=? ORDER BY id DESC LIMIT 1", (str(message.author.id),)).fetchone()
+        if is_passport_thread or (row and "護照：上傳" in (row["from_server"] or "")):
+            app_id = row["id"] if row else 0
+            app_name = row["name"] if row else message.author.display_name
+            if row:
+                old_fs = row["from_server"] or ""
+                new_fs = old_fs.replace("護照：上傳", f"護照圖片：{img_att.url}") if "護照：上傳" in old_fs else f"{old_fs} ｜ 護照圖片：{img_att.url}"
+                conn.execute("UPDATE applications SET from_server=? WHERE id=?", (new_fs, app_id))
+                conn.commit()
             rev_ch = await self.get_review_channel(message.guild.id)
             if rev_ch:
-                emb = discord.Embed(title=f"�� 旅客補交護照圖片｜案件 #{row['id']}（{row['name']}）", description=f"申請人 {message.author.mention} 已上傳護照圖片供海關查驗：", color=discord.Color.blue())
+                emb = discord.Embed(title=f"�� 旅客補交護照圖片｜案件 #{app_id}（{app_name}）", description=f"申請人 {message.author.mention} 已上傳護照圖片供海關查驗：", color=discord.Color.blue())
                 emb.set_image(url=img_att.url)
                 await rev_ch.send(embed=emb)
             try:
                 await message.reply("✅ 已收到您的護照圖片並同步傳送給海關查驗官！", mention_author=False)
-                if isinstance(message.channel, discord.Thread):
-                    await asyncio.sleep(3)
-                    await message.channel.edit(archived=True, locked=True)
             except Exception:
                 pass
+            if isinstance(message.channel, discord.Thread):
+                await asyncio.sleep(3)
+                try:
+                    await message.channel.edit(archived=True, locked=True)
+                except Exception:
+                    pass
         conn.close()
 
     async def on_guild_join(self, guild):
@@ -250,9 +259,9 @@ class ApplyModal(discord.ui.Modal, title="入境申請表單（送出即代表�
         user = interaction.user
         if "上傳" in self.passport.value and isinstance(interaction.channel, discord.TextChannel):
             try:
-                th = await interaction.channel.create_thread(name=f"��-護照查驗-{user.display_name}", type=discord.ChannelType.private_thread)
+                th = await interaction.channel.create_thread(name=f"-護照查驗-{user.display_name}", type=discord.ChannelType.private_thread)
                 await th.add_user(user)
-                await th.send(f"�� {user.mention} 請直接在此私人討論串**上傳您的護照圖片**（支援手機相簿或電腦拖曳），系統收到後將自動轉交海關查驗官！")
+                await th.send(f" {user.mention} 請直接在此私人討論串**上傳您的護照圖片**（支援手機相簿或電腦拖曳），系統收到後將自動轉交海關查驗官！")
             except Exception:
                 pass
         nation_display = (
@@ -433,7 +442,7 @@ class ReviewView(discord.ui.View):
         conn.close()
         hch = discord.utils.get(interaction.guild.text_channels, name="海關歷史館") or await interaction.guild.create_text_channel("海關歷史館")
         msgs = [f"[{m.created_at.strftime('%H:%M')}] {m.author.display_name}: {m.content}" async for m in interaction.channel.history(limit=50, oldest_first=True)]
-        await hch.send(embed=discord.Embed(title=f"�� 申訴通過歸檔｜{user.display_name}", description="\n".join(msgs)[:3900] or "無對話紀錄", color=discord.Color.green()))
+        await hch.send(embed=discord.Embed(title=f" 申訴通過歸檔｜{user.display_name}", description="\n".join(msgs)[:3900] or "無對話紀錄", color=discord.Color.green()))
         await bot.safe_dm(user, "✅ 您的申訴已由海關管理員審核通過！您現在可以重新加入母伺服器。")
         for child in self.children: child.disabled = True
         await interaction.message.edit(view=self)
@@ -602,20 +611,20 @@ async def run_60s_debate_and_archive(guild, channel, app_id, applicant_name, rea
     api_base = "https://" + "discord" + ".com/api/v10"
     async def send_as_customs(msg_txt):
         if not customs_tok:
-            return await channel.send(f"�� **【海關機器人 4.0】** {msg_txt}")
+            return await channel.send(f" **【海關機器人 4.0】** {msg_txt}")
         import urllib.request as _ur
         req = _ur.Request(f"{api_base}/channels/{channel.id}/messages", data=json.dumps({"content": msg_txt}).encode("utf-8"),
                           headers={"Authorization": f"Bot {customs_tok}", "Content-Type": "application/json", "User-Agent": "CustomsBot/4.0"})
         try:
             await asyncio.to_thread(_ur.urlopen, req, timeout=6)
         except Exception:
-            await channel.send(f"�� **【海關機器人 4.0】** {msg_txt}")
+            await channel.send(f" **【海關機器人 4.0】** {msg_txt}")
 
     lines = [
-        ("forms", f"�� **【表單機器人 3.0】** 針對案件 `#{app_id}`（{applicant_name}），本系統依條例嚴格把關，先前駁回理由為「{reason_text[:50]}」，我方堅持必須從嚴註記！"),
-        ("customs", f"�� **【海關機器人 4.0】** 抗議！表單系統太過死板！本案最終裁定為「{verdict_text}」，海關必須兼顧外交實務與旅客實際狀況！"),
-        ("forms", f"�� **【表單機器人 3.0】** 規矩就是規矩！若隨意通融，防線形同虛設！本案完整異議紀錄必須移交《海關歷史館》永久存查！"),
-        ("customs", f"�� **【海關機器人 4.0】** 存查就存查！母伺服器查驗大廳也會現場核對該員證件與護照連結！倒數 15 秒即將封存本頻道！")
+        ("forms", f" **【表單機器人 3.0】** 針對案件 `#{app_id}`（{applicant_name}），本系統依條例嚴格把關，先前駁回理由為「{reason_text[:50]}」，我方堅持必須從嚴註記！"),
+        ("customs", f" **【海關機器人 4.0】** 抗議！表單系統太過死板！本案最終裁定為「{verdict_text}」，海關必須兼顧外交實務與旅客實際狀況！"),
+        ("forms", f" **【表單機器人 3.0】** 規矩就是規矩！若隨意通融，防線形同虛設！本案完整異議紀錄必須移交《海關歷史館》永久存查！"),
+        ("customs", f" **【海關機器人 4.0】** 存查就存查！母伺服器查驗大廳也會現場核對該員證件與護照連結！倒數 15 秒即將封存本頻道！")
     ]
     for who, line in lines:
         try:
@@ -639,8 +648,8 @@ async def run_60s_debate_and_archive(guild, channel, app_id, applicant_name, rea
         except Exception:
             hist_ch = None
     if hist_ch is not None:
-        emb = discord.Embed(title=f"��️ 海關申訴歷史歸檔｜案件 #{app_id}（{applicant_name}）",
-                            description=f"**最終裁定**：{verdict_text}\n\n**�� 申訴與雙機器人辯論紀錄**：\n```\n{chr(10).join(transcript)[:3200]}\n```",
+        emb = discord.Embed(title=f"️ 海關申訴歷史歸檔｜案件 #{app_id}（{applicant_name}）",
+                            description=f"**最終裁定**：{verdict_text}\n\n** 申訴與雙機器人辯論紀錄**：\n```\n{chr(10).join(transcript)[:3200]}\n```",
                             color=discord.Color.gold() if "通過" in verdict_text else discord.Color.red())
         try: await hist_ch.send(embed=emb)
         except Exception: pass
@@ -685,7 +694,7 @@ class AppealView(discord.ui.View):
         db.add_pending_main_invite(int(self.user_id), guild_id=row["target_nation_guild_id"])
 
         cert_bytes = make_certificate(row["name"], serial, issued, expires, user_id=int(self.user_id), handle=str(user))
-        await bot.safe_dm(user, f"�� 您的申訴已通過！許可證編號：`{serial}`（有效期至 {expires}）", file=discord.File(io.BytesIO(cert_bytes), filename=f"{serial}.png"))
+        await bot.safe_dm(user, f" 您的申訴已通過！許可證編號：`{serial}`（有效期至 {expires}）", file=discord.File(io.BytesIO(cert_bytes), filename=f"{serial}.png"))
         await interaction.followup.send(f"✅ **申訴已通過！** 已核發許可證 `{serial}`。進入結案前 60 秒雙機器人辯論，結束後自動歸檔至 `#海關歷史館`。")
         if interaction.channel:
             bot.loop.create_task(run_60s_debate_and_archive(interaction.guild, interaction.channel, self.app_id, row["name"], row["reason"], f"申訴通過（{serial}）"))
@@ -701,8 +710,8 @@ class AppealView(discord.ui.View):
         user = await bot.fetch_user(int(self.user_id))
         db.update_application(self.app_id, status="申訴維持拒絕")
         db.set_appeal(self.app_id, interaction.channel.id if interaction.channel else None, "denied")
-        await bot.safe_dm(user, "�� 您的申訴未通過，維持原拒絕決定。")
-        await interaction.followup.send("�� **已維持拒絕。** 進入結案前 60 秒雙機器人辯論，結束後自動歸檔至 `#海關歷史館`。")
+        await bot.safe_dm(user, " 您的申訴未通過，維持原拒絕決定。")
+        await interaction.followup.send(" **已維持拒絕。** 進入結案前 60 秒雙機器人辯論，結束後自動歸檔至 `#海關歷史館`。")
         if interaction.channel:
             bot.loop.create_task(run_60s_debate_and_archive(interaction.guild, interaction.channel, self.app_id, row["name"] if row else str(user), row["reason"] if row else "駁回", "申訴維持拒絕"))
 
@@ -845,9 +854,9 @@ async def run_customs_ai_debate(guild, channel, applicant_name, reason_text, ver
         logs = [f"【審查案件】旅客：{applicant_name}｜海關裁定：{verdict_text}｜事由：{reason_text}"]
         prompts = [
             (f"<@{bot4_id}> ", f"你是海關3，剛審完旅客「{applicant_name}」（事由：{reason_text}，結果：{verdict_text}）。用自然真人口吻（禁AI官腔）兩句話問海關4對這人有什麼看法。"),
-            ("��‍♂️ **[海關4]** ", f"你是海關4，海關3剛問你對旅客「{applicant_name}」（{verdict_text}）的看法。用自然隨性真人口吻回兩句，表達你有點懷疑這案子。"),
+            ("‍♂️ **[海關4]** ", f"你是海關4，海關3剛問你對旅客「{applicant_name}」（{verdict_text}）的看法。用自然隨性真人口吻回兩句，表達你有點懷疑這案子。"),
             (f"<@{bot4_id}> ", "現在剩最後15秒！你是海關3，覺得海關4太菜太囉嗦，用老同事互相吐槽互嗆的語氣嗆他兩句，絕不能像AI！"),
-            ("��‍♂️ **[海關4]** ", "你是海關4，被海關3嗆了！立刻用不服氣、幽默互嗆的語氣回嘴兩句（嫌他眼花或太隨便）！"),
+            ("‍♂️ **[海關4]** ", "你是海關4，被海關3嗆了！立刻用不服氣、幽默互嗆的語氣回嘴兩句（嫌他眼花或太隨便）！"),
         ]
         waits = [15, 30, 10, 5]
         for (prefix, prm), w in zip(prompts, waits):
@@ -864,7 +873,7 @@ async def run_customs_ai_debate(guild, channel, applicant_name, reason_text, ver
             if sr:
                 ow[sr] = discord.PermissionOverwrite(view_channel=True, send_messages=False)
             hch = await guild.create_text_channel("海關歷史館", overwrites=ow, reason="建立海關歷史館")
-        await hch.send(embed=discord.Embed(title=f"�� 海關審查歷史檔案｜{applicant_name}", description="\n\n".join(logs)[:3900], color=discord.Color.gold()))
+        await hch.send(embed=discord.Embed(title=f" 海關審查歷史檔案｜{applicant_name}", description="\n\n".join(logs)[:3900], color=discord.Color.gold()))
     except Exception as e:
         logger.warning("雙AI辯論異常: %s", e)
 
