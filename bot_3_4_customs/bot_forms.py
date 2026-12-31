@@ -177,6 +177,28 @@ class FormsBot(discord.Client):
         except Exception:
             pass
         log.info("表單已登入:%s", self.user)
+    async def on_message(self, message: discord.Message):
+        if message.author.bot or not message.guild or not message.attachments:
+            return
+        img_att = next((a for a in message.attachments if (a.content_type or "").startswith("image/")), None)
+        if not img_att:
+            return
+        conn = db.get_conn()
+        row = conn.execute("SELECT * FROM applications WHERE user_id=? AND from_server LIKE '%護照：上傳%' ORDER BY id DESC LIMIT 1", (str(message.author.id),)).fetchone()
+        if row:
+            conn.execute("UPDATE applications SET from_server=? WHERE id=?", (row["from_server"].replace("護照：上傳", f"護照圖片：{img_att.url}"), row["id"]))
+            conn.commit()
+            rev_ch = await self.get_review_channel(message.guild.id)
+            if rev_ch:
+                emb = discord.Embed(title=f"�� 旅客補交護照圖片｜案件 #{row['id']}（{row['name']}）", description=f"申請人 {message.author.mention} 已上傳護照圖片供海關查驗：", color=discord.Color.blue())
+                emb.set_image(url=img_att.url)
+                await rev_ch.send(embed=emb)
+            try:
+                await message.reply("✅ 已收到您的護照圖片並同步傳送給海關查驗官！", mention_author=False)
+            except Exception:
+                pass
+        conn.close()
+
     async def on_guild_join(self, guild):
         """加入新伺服器時立即同步指令(僅該伺服器),確保指令即時可用且不重複"""
         try:
@@ -203,7 +225,7 @@ bot = FormsBot()
 class ApplyModal(discord.ui.Modal, title="入境申請表單（送出即代表同意入境規則）"):
     name = discord.ui.TextInput(label="姓名/自稱", placeholder="例如「小王」", max_length=32, required=True)
     from_server = discord.ui.TextInput(label="原屬國名稱與伺服器連結（必填）", placeholder="請填寫原屬國名稱及 discord.gg/... 邀請連結", max_length=150, required=True)
-    passport = discord.ui.TextInput(label="護照號碼（無護照國家請填「無」）", placeholder="有護照填編號；無護照國家請直接填「無」", max_length=64, required=True)
+    passport = discord.ui.TextInput(label="護照（填「上傳」可傳圖片；無護照填「無」）", placeholder="有護照圖片請填「上傳」並於送出後傳圖；無護照請填「無」", max_length=64, required=True)
     target_nation = discord.ui.TextInput(label="想入境的國家", placeholder="填寫想入境的國家名稱", max_length=64, required=True)
     reason = discord.ui.TextInput(label="想加入的原因", placeholder="說明您想入境交流的理由", style=discord.TextStyle.paragraph, max_length=500, required=True)
 
