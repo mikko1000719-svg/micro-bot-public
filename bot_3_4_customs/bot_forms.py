@@ -195,6 +195,9 @@ class FormsBot(discord.Client):
                 await rev_ch.send(embed=emb)
             try:
                 await message.reply("✅ 已收到您的護照圖片並同步傳送給海關查驗官！", mention_author=False)
+                if isinstance(message.channel, discord.Thread):
+                    await asyncio.sleep(3)
+                    await message.channel.edit(archived=True, locked=True)
             except Exception:
                 pass
         conn.close()
@@ -245,6 +248,13 @@ class ApplyModal(discord.ui.Modal, title="入境申請表單（送出即代表�
                 return
         await interaction.response.defer(ephemeral=True)
         user = interaction.user
+        if "上傳" in self.passport.value and isinstance(interaction.channel, discord.TextChannel):
+            try:
+                th = await interaction.channel.create_thread(name=f"��-護照查驗-{user.display_name}", type=discord.ChannelType.private_thread)
+                await th.add_user(user)
+                await th.send(f"�� {user.mention} 請直接在此私人討論串**上傳您的護照圖片**（支援手機相簿或電腦拖曳），系統收到後將自動轉交海關查驗官！")
+            except Exception:
+                pass
         nation_display = (
             chosen_nation["name"]
             if chosen_nation
