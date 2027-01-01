@@ -1,3 +1,4 @@
+import sqlite3
 # -*- coding: utf-8 -*-
 import discord
 from discord import app_commands
@@ -81,9 +82,50 @@ class AIChat(commands.Cog):
                 print(f"[ERROR] [AI System] DM 初始化失敗: {e}", flush=True)
                 traceback.print_exc()
 
+    def _is_ai_ok(self, gid, cid):
+        if not gid: return True
+        c = sqlite3.connect("/opt/shield_api/shield_dynamic.db")
+        c.execute("CREATE TABLE IF NOT EXISTS ai_allowed_channels (guild_id TEXT, channel_id TEXT, PRIMARY KEY (guild_id, channel_id))")
+        rows = [r[0] for r in c.execute("SELECT channel_id FROM ai_allowed_channels WHERE guild_id=?", (str(gid),)).fetchall()]
+        c.close()
+        return (not rows) or (str(cid) in rows)
+
+    @app_commands.command(name="ai頻道設定", description="設定本伺服器允許使用 /ai 與 @機器人 對話的專屬頻道")
+    @app_commands.describe(action="選擇操作", channel="指定文字頻道")
+    @app_commands.choices(action=[
+        app_commands.Choice(name="新增允許頻道", value="add"),
+        app_commands.Choice(name="移除指定頻道", value="remove"),
+        app_commands.Choice(name="清除所有限制（恢復全服可用）", value="clear"),
+        app_commands.Choice(name="查看目前限定頻道", value="list"),
+    ])
+    @app_commands.checks.has_permissions(manage_guild=True)
+    async def ai_channel_cfg(self, interaction: discord.Interaction, action: app_commands.Choice[str], channel: discord.TextChannel = None):
+        gid = str(interaction.guild.id)
+        c = sqlite3.connect("/opt/shield_api/shield_dynamic.db")
+        c.execute("CREATE TABLE IF NOT EXISTS ai_allowed_channels (guild_id TEXT, channel_id TEXT, PRIMARY KEY (guild_id, channel_id))")
+        act = action.value
+        if act == "add" and channel:
+            c.execute("INSERT OR IGNORE INTO ai_allowed_channels VALUES(?, ?)", (gid, str(channel.id)))
+            c.commit(); c.close()
+            return await interaction.response.send_message(f"✅ 已限定 {channel.mention} 為 AI 專屬頻道！", ephemeral=True)
+        elif act == "remove" and channel:
+            c.execute("DELETE FROM ai_allowed_channels WHERE guild_id=? AND channel_id=?", (gid, str(channel.id)))
+            c.commit(); c.close()
+            return await interaction.response.send_message(f"��️ 已移除 {channel.mention}。", ephemeral=True)
+        elif act == "clear":
+            c.execute("DELETE FROM ai_allowed_channels WHERE guild_id=?", (gid,))
+            c.commit(); c.close()
+            return await interaction.response.send_message("�� 已清除頻道限制，全服皆可使用 AI！", ephemeral=True)
+        rows = [r[0] for r in c.execute("SELECT channel_id FROM ai_allowed_channels WHERE guild_id=?", (gid,)).fetchall()]
+        c.close()
+        msg = ("�� 限定頻道：" + "、".join(f"<#{x}>" for x in rows)) if rows else "�� 目前全服所有頻道皆可使用 AI。"
+        await interaction.response.send_message(msg, ephemeral=True)
+
     @app_commands.command(name="ai", description="與 AI 進行對話（可附圖片）")
     @app_commands.describe(prompt="你想對 AI 說的話", image="可選：要分析的圖片")
     async def ai_chat(self, interaction: discord.Interaction, prompt: str, image: discord.Attachment = None):
+        if interaction.guild and not self._is_ai_ok(interaction.guild.id, interaction.channel.id):
+            return await interaction.response.send_message("�� 本伺服器已設定僅限指定 AI 頻道回覆！", ephemeral=True)
         await interaction.response.defer(thinking=True)
 
         draw_keywords = ("畫", "繪製", "產生圖片", "生成圖片", "draw", "generate image")

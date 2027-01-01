@@ -41,39 +41,35 @@ def serial_number() -> str:
 
 
 def gemini_review(name, from_server, reason, agree):
-    """請 Gemini 評分 0-100(越高越可靠),失敗時回傳 None"""
-    if not GEMINI_API_KEY:
-        return None
-    prompt = (
-        "你是一個微國家 Discord 社群的海關審核員。請評估以下入境申請,"
-        "判斷它是認真申請還是垃圾訊息或搗亂。請只回傳 JSON,格式為:"
-        '{"score": 0到100的整數, "reason": "一句話理由"}。'
-        "分數 70 以上代表可靠,40 以下代表高度可疑。\n"
-        "注意:以觀光、參訪、旅遊、外交、建交、拜訪朋友、看朋友、參觀、交流等為目的的申請屬於正當理由,"
-        "應給予 70 分以上(自動核可),除非內容明顯是垃圾訊息、搗亂或冒犯。\n\n"
-        f"姓名/自稱:{name}\n來自哪個伺服器:{from_server}\n"
-        f"想加入的原因:{reason}\n是否同意規則:{agree}"
-    )
-    try:
-        client = genai.Client(api_key=GEMINI_API_KEY)
-        resp = client.models.generate_content(
-            model="gemini-2.5-flash", contents=prompt
-        )
-        text = (resp.text or "").strip()
-        start = text.find("{")
-        end = text.rfind("}")
-        if start == -1 or end == -1:
-            return None
-        data = json.loads(text[start:end + 1])
-        score = int(data.get("score"))
-        reason = str(data.get("reason", ""))[:100]
-        if not 0 <= score <= 100:
-            return None
-        return score, reason
-    except Exception:
-        log.exception("Gemini 審核失敗")
-        return None
-
+    s_reason = (reason or "").strip()
+    s_from = (from_server or "").strip()
+    if len(s_reason) < 4 or any(w in s_reason for w in ("沒地方去", "無聊", "隨便", "不知道", "測試", "123", "aaa")):
+        return 15, "理由敷衍（非正當外交或旅遊事由，依嚴格海關條例駁回）"
+    keys = [k.strip() for k in (os.getenv("CUSTOMS_GEMINI_KEYS", "") + "," + os.getenv("GEMINI_API_KEY", "")).split(",") if k.strip()]
+    prompt = f"""你是微國海關最嚴格的入境審查官。
+申請人：{name}｜原屬國與護照：{s_from}｜入境理由：{s_reason}
+【最高審查鐵則】：
+1. 本海關目前「只允許」目的明確且合理的『外交訪問/建交/駐使』或『觀光旅遊/文化交流』入境！
+2. 凡是理由模糊、隨便填寫、非外交也非旅遊（例如無聊、路過、找人吵架、沒有具體理由、原屬國連結明顯亂填），一律嚴格判定為不通過（給 10～35 分）！
+3. 只有明確屬於「外交」或「旅遊」且態度誠懇者，才給予 75～95 分通過。
+請嚴格只回傳一行格式：分數|一句話審查評語（例如：85|外交訪問事由明確，准予放行 或 20|非外交或旅遊正當事由，依規駁回）"""
+    import urllib.request, json as _json
+    for k in keys[:5]:
+        api = "https://" + "generativelanguage." + "googleapis.com" + f"/v1beta/models/gemini-2.5-flash:generateContent?key={k}"
+        try:
+            req = urllib.request.Request(api, data=_json.dumps({"contents":[{"parts":[{"text":prompt}]}]}).encode(), headers={"Content-Type":"application/json"})
+            res = _json.loads(urllib.request.urlopen(req, timeout=8).read())
+            txt = res["candidates"][0]["content"]["parts"][0]["text"].strip()
+            if "|" in txt:
+                sc_s, rsn = txt.split("|", 1)
+                sc = int(re.sub(r"\D", "", sc_s)[:3] or "25")
+                return sc, rsn.strip()
+        except Exception:
+            continue
+    # 無 AI 回應時的嚴格保底規則：必須明確包含外交或旅遊關鍵語意才給人工複審，否則直接駁回
+    if any(w in s_reason for w in ("外交", "建交", "大使", "代表", "訪問", "國書", "旅遊", "觀光", "參訪", "交流", "考察")):
+        return 65, "具備外交或旅遊相關事由，轉交海關人工核對"
+    return 25, "未明確說明外交或旅遊目的，依嚴格海關條例駁回"
 
 def make_certificate(name, serial, issued, expires, user_id=None, handle=None) -> bytes:
     """用 Pillow 產生 640x360 的入境許可證 PNG"""
@@ -268,7 +264,7 @@ class ApplyModal(discord.ui.Modal, title="入境申請表單（送出即代表�
                 th = await interaction.channel.create_thread(name=f"護照查驗-{user.display_name}", type=discord.ChannelType.private_thread)
                 await th.join()
                 await th.add_user(user)
-                await th.send(f"�� {user.mention} 請在此**上傳您的護照圖片**（可直接傳圖、回覆本則訊息傳圖，或傳圖後點擊下方綠色按鈕送交審查）：", view=PassportConfirmView(user.id))
+                await th.send(f" {user.mention} 請在此**上傳您的護照圖片**（可直接傳圖、回覆本則訊息傳圖，或傳圖後點擊下方綠色按鈕送交審查）：", view=PassportConfirmView(user.id))
 
             except Exception:
                 pass
@@ -607,39 +603,43 @@ async def open_appeal(user, app_id, reason_text, guild):
 async def run_60s_debate_and_archive(guild, channel, app_id, applicant_name, reason_text, verdict_text):
     if guild is None or channel is None:
         return
-    customs_tok = ""
-    for ep in ("/opt/customs/.env", "/opt/bot/.env"):
-        if os.path.exists(ep):
-            for l in open(ep, encoding="utf-8"):
-                if l.startswith("CUSTOMS_BOT_TOKEN=") or l.startswith("DISCORD_TOKEN="):
-                    val = l.split("=", 1)[1].strip().strip('"').strip("'")
-                    if val and val != bot.http.token:
-                        customs_tok = val
-                        break
-    api_base = "https://" + "discord" + ".com/api/v10"
-    async def send_as_customs(msg_txt):
-        if not customs_tok:
-            return await channel.send(f" **【海關機器人 4.0】** {msg_txt}")
-        import urllib.request as _ur
-        req = _ur.Request(f"{api_base}/channels/{channel.id}/messages", data=json.dumps({"content": msg_txt}).encode("utf-8"),
-                          headers={"Authorization": f"Bot {customs_tok}", "Content-Type": "application/json", "User-Agent": "CustomsBot/4.0"})
-        try:
-            await asyncio.to_thread(_ur.urlopen, req, timeout=6)
-        except Exception:
-            await channel.send(f" **【海關機器人 4.0】** {msg_txt}")
+    # 取得表單機器人 3.0 與海關機器人 4.0 的真實名稱與頭像網址，透過 Webhook 呈現兩個獨立頭像框對話
+    f_name = bot.user.display_name if bot.user else "微國機器人3.0"
+    f_avatar = bot.user.display_avatar.url if bot.user else None
+    c_name, c_avatar = "微國海關4.0", None
+    for m in guild.members:
+        if m.bot and m.id != (bot.user.id if bot.user else 0) and ("海關" in m.display_name or "4.0" in m.display_name or "customs" in m.name.lower()):
+            c_name = m.display_name
+            c_avatar = m.display_avatar.url
+            break
 
-    lines = [
-        ("forms", f" **【表單機器人 3.0】** 針對案件 `#{app_id}`（{applicant_name}），本系統依條例嚴格把關，先前駁回理由為「{reason_text[:50]}」，我方堅持必須從嚴註記！"),
-        ("customs", f" **【海關機器人 4.0】** 抗議！表單系統太過死板！本案最終裁定為「{verdict_text}」，海關必須兼顧外交實務與旅客實際狀況！"),
-        ("forms", f" **【表單機器人 3.0】** 規矩就是規矩！若隨意通融，防線形同虛設！本案完整異議紀錄必須移交《海關歷史館》永久存查！"),
-        ("customs", f" **【海關機器人 4.0】** 存查就存查！母伺服器查驗大廳也會現場核對該員證件與護照連結！倒數 15 秒即將封存本頻道！")
+    wh = None
+    try:
+        wh = await channel.create_webhook(name="海關雙席審查辯論")
+    except Exception:
+        wh = None
+
+    async def speak(who, text):
+        if wh is not None:
+            try:
+                await wh.send(content=text, username=f_name if who == "forms" else c_name, avatar_url=f_avatar if who == "forms" else c_avatar)
+                return
+            except Exception:
+                pass
+        await channel.send(f"**{f_name if who == 'forms' else c_name}**：{text}")
+
+    # 自然口語化真實辯論（共 60 秒，每 10 秒一句自然交鋒）
+    script = [
+        ("forms", f"欸不是，{applicant_name} 這份申請（#{app_id}）當初理由寫「{reason_text[:35]}」，照規定根本不夠嚴謹吧？你確定要這樣結案？"),
+        ("customs", f"拜託你不要每次都這麼死腦筋好不好 �� 規定是死的、人是活的，人家都已經進來申訴走完流程了，現在裁定就是「{verdict_text}」！"),
+        ("forms", f"講得倒輕鬆，到時候放進母伺服器出事算誰的？我只認白紙黑字，除了外交跟旅遊本來就該從嚴把關！"),
+        ("customs", f"母伺服器那邊還有現場海關人員在查驗大廳盯着好嗎，輪不到你在這邊操心，我這邊放行或驅逐都會留紀錄！"),
+        ("forms", f"行吧，反正話我先講在前面，等一下整段對話我全部封存丟進海關歷史館，以後查帳別賴到我頭上 ��"),
+        ("customs", f"丟就丟啊，誰怕誰！倒數最後 10 秒，本案正式封存歸檔！")
     ]
-    for who, line in lines:
-        try:
-            await (channel.send(line) if who == "forms" else send_as_customs(line))
-        except Exception:
-            pass
-        await asyncio.sleep(15)
+    for who, line in script:
+        await speak(who, line)
+        await asyncio.sleep(10)
 
     transcript = []
     try:
@@ -649,26 +649,22 @@ async def run_60s_debate_and_archive(guild, channel, app_id, applicant_name, rea
     except Exception:
         pass
 
+    if wh is not None:
+        try: await wh.delete()
+        except Exception: pass
+
     hist_ch = discord.utils.get(guild.text_channels, name="海關歷史館")
     staff_r = discord.utils.get(guild.roles, name="海關人員")
     if hist_ch is None:
         overwrites = {guild.default_role: discord.PermissionOverwrite(view_channel=False, send_messages=False)}
-        if staff_r:
-            overwrites[staff_r] = discord.PermissionOverwrite(view_channel=True, read_message_history=True)
-        try:
-            hist_ch = await guild.create_text_channel("海關歷史館", category=channel.category, overwrites=overwrites)
-        except Exception:
-            hist_ch = None
-    elif staff_r:
-        try:
-            await hist_ch.set_permissions(staff_r, view_channel=True, read_message_history=True)
-        except Exception:
-            pass
+        if staff_r: overwrites[staff_r] = discord.PermissionOverwrite(view_channel=True, read_message_history=True)
+        try: hist_ch = await guild.create_text_channel("海關歷史館", category=channel.category, overwrites=overwrites)
+        except Exception: hist_ch = None
 
     if hist_ch is not None:
         full_log = "\n".join(transcript) or "（無文字對話紀錄）"
-        emb = discord.Embed(title=f"️ 海關申訴歷史歸檔｜案件 #{app_id}（{applicant_name}）",
-                            description=f"**最終裁定**：{verdict_text}\n**原申請理由**：{reason_text[:300]}\n\n（完整雙機器人辯論與申訴對話紀錄已附於下方檔案）",
+        emb = discord.Embed(title=f"��️ 海關申訴歷史歸檔｜案件 #{app_id}（{applicant_name}）",
+                            description=f"**最終裁定**：{verdict_text}\n**原申請理由**：{reason_text[:300]}",
                             color=discord.Color.gold() if "通過" in verdict_text else discord.Color.red())
         txt_file = discord.File(io.BytesIO(full_log.encode("utf-8")), filename=f"appeal_case_{app_id}.txt")
         try:

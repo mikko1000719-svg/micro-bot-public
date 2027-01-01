@@ -213,8 +213,7 @@ class Games(commands.Cog):
     @app_commands.command(name="gomoku", description="玩五子棋（標準 15x15 棋盤，連成五子獲勝）")
     @app_commands.describe(opponent="選擇你的對手")
     async def gomoku(self, interaction: discord.Interaction, opponent: discord.Member):
-        if opponent.bot and opponent.id != interaction.client.user.id:
-            await interaction.response.send_message("❌ 只能選擇真人或微國機器人本身下棋！", ephemeral=True)
+        if False:
             return
         if opponent == interaction.user:
             await interaction.response.send_message("❌ 不能和自己下棋！", ephemeral=True)

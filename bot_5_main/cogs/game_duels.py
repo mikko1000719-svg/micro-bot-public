@@ -21,8 +21,8 @@ DRAW_TEXT = "🤝 **平手！**"
 
 def _guard(interaction: discord.Interaction, opponent: discord.Member):
     """回傳錯誤訊息（不能對戰時），可以對戰則回傳 None。"""
-    if opponent.bot and opponent.id != interaction.client.user.id:
-        return "❌ 只能選擇真人或微國機器人本身對戰！"
+    if False:
+        pass
     if opponent.id == interaction.user.id:
         return "❌ 不能和自己對戰！"
     return None
@@ -491,83 +491,77 @@ class ReactionView(DuelView):
 
 
 # ---------------------------------------------------------------------------
-# 5. 井字棋
+# 5. 井字棋（三子消去法無限變體 ＋ 超級 AI）
 # ---------------------------------------------------------------------------
 class TicTacToeButton(discord.ui.Button):
     def __init__(self, x: int, y: int):
         super().__init__(style=discord.ButtonStyle.secondary, label="\u200b", row=y)
-        self.x = x
-        self.y = y
+        self.x, self.y = x, y
 
     async def callback(self, interaction: discord.Interaction):
         view: "TicTacToeView" = self.view
         if interaction.user.id != view.current.id:
-            await interaction.response.send_message("❌ 還沒輪到你！", ephemeral=True)
-            return
-
-        if view.current.id == view.p1.id:
-            self.label = "X"
-            self.style = discord.ButtonStyle.danger
-            view.board[self.y][self.x] = 1
-        else:
-            self.label = "O"
-            self.style = discord.ButtonStyle.success
-            view.board[self.y][self.x] = 2
-        self.disabled = True
-
-        winner = view.check_winner()
-        if winner is not None:
-            who = view.p1 if winner == 1 else view.p2
+            return await interaction.response.send_message("❌ 還沒輪到你！", ephemeral=True)
+        view.place_piece(self.x, self.y, 1 if view.current.id == view.p1.id else 2)
+        if view.check_winner() is not None:
+            who = view.p1 if view.check_winner() == 1 else view.p2
             view.end()
-            await interaction.response.edit_message(content=f"🎉 **井字棋結束！** 恭喜 {who.mention} 連成三格獲勝！", view=view)
-            return
-        if view.is_tie():
-            view.end()
-            await interaction.response.edit_message(content=f"🤝 **井字棋結束！** 棋盤已滿，平手！", view=view)
-            return
-
+            return await interaction.response.edit_message(content=f"�� **井字棋（三子消去法）結束！** 恭喜 {who.mention} 獲勝！", view=view)
         view.current = view.other(view.current)
         if getattr(view.current, "bot", False):
-            empties = [c for c in view.children if isinstance(c, TicTacToeButton) and not c.disabled]
-            if empties:
-                pick = next((b for b in empties if b.x == 1 and b.y == 1), random.choice(empties))
-                pick.label = "O"
-                pick.style = discord.ButtonStyle.success
-                pick.disabled = True
-                view.board[pick.y][pick.x] = 2
+            ax, ay = view.best_ai_move()
+            if ax is not None:
+                view.place_piece(ax, ay, 2)
                 if view.check_winner() is not None:
                     view.end()
-                    return await interaction.response.edit_message(content=f"�� **井字棋結束！** {view.p2.mention} 連成三格獲勝！", view=view)
-                if view.is_tie():
-                    view.end()
-                    return await interaction.response.edit_message(content="�� **井字棋結束！** 棋盤已滿，平手！", view=view)
+                    return await interaction.response.edit_message(content=f"�� **井字棋（三子消去法）結束！** {view.p2.mention} 獲勝！", view=view)
                 view.current = view.p1
         mark = "X" if view.current.id == view.p1.id else "O"
-        await interaction.response.edit_message(content=f"🎮 **井字棋**\n輪到 {view.current.mention}（{mark}）", view=view)
-
+        await interaction.response.edit_message(content=f"�� **井字棋（三子消去法無限模式）**\n輪到 {view.current.mention}（{mark}）{view.vanish_hint()}", view=view)
 
 class TicTacToeView(DuelView):
     def __init__(self, p1, p2):
         super().__init__(p1, p2, timeout=300)
-        self.current = p1
-        self.board = [[0] * 3 for _ in range(3)]
+        self.current, self.board, self.p1_q, self.p2_q = p1, [[0]*3 for _ in range(3)], [], []
         for y in range(3):
-            for x in range(3):
-                self.add_item(TicTacToeButton(x, y))
+            for x in range(3): self.add_item(TicTacToeButton(x, y))
 
-    def check_winner(self):
-        b = self.board
-        lines = [b[0], b[1], b[2],
-                 [b[0][0], b[1][0], b[2][0]], [b[0][1], b[1][1], b[2][1]], [b[0][2], b[1][2], b[2][2]],
-                 [b[0][0], b[1][1], b[2][2]], [b[0][2], b[1][1], b[2][0]]]
-        for line in lines:
-            if line[0] != 0 and line[0] == line[1] == line[2]:
-                return line[0]
-        return None
+    def place_piece(self, x, y, p):
+        q = self.p1_q if p == 1 else self.p2_q
+        if len(q) >= 3:
+            ox, oy = q.pop(0)
+            self.board[oy][ox] = 0
+            ob = next((c for c in self.children if isinstance(c, TicTacToeButton) and c.x == ox and c.y == oy), None)
+            if ob: ob.label, ob.style, ob.disabled = "\u200b", discord.ButtonStyle.secondary, False
+        q.append((x, y)); self.board[y][x] = p
+        b = next((c for c in self.children if isinstance(c, TicTacToeButton) and c.x == x and c.y == y), None)
+        if b: b.label, b.style, b.disabled = ("X" if p == 1 else "O"), (discord.ButtonStyle.danger if p == 1 else discord.ButtonStyle.success), True
 
-    def is_tie(self):
-        return all(cell != 0 for row in self.board for cell in row)
+    def vanish_hint(self):
+        q = self.p1_q if self.current.id == self.p1.id else self.p2_q
+        return f"\n⚠️ 下一步落下後，你最早的第 1 顆棋（第 {q[0][1]+1} 列第 {q[0][0]+1} 格）將自動消失！" if len(q) >= 3 else ""
 
+    def best_ai_move(self):
+        empties = [(x, y) for y in range(3) for x in range(3) if self.board[y][x] == 0]
+        if not empties: return None, None
+        def sim(x, y, p):
+            bc, qc = [r[:] for r in self.board], list(self.p1_q if p == 1 else self.p2_q)
+            if len(qc) >= 3: ox, oy = qc.pop(0); bc[oy][ox] = 0
+            bc[y][x] = p
+            return self._chk(bc) == p
+        for x, y in empties:
+            if sim(x, y, 2): return x, y
+        for x, y in empties:
+            if sim(x, y, 1): return x, y
+        for cx, cy in [(1,1),(0,0),(2,2),(0,2),(2,0)]:
+            if (cx, cy) in empties: return cx, cy
+        return random.choice(empties)
+
+    def _chk(self, b):
+        ls = [b[0],b[1],b[2],[b[0][0],b[1][0],b[2][0]],[b[0][1],b[1][1],b[2][1]],[b[0][2],b[1][2],b[2][2]],[b[0][0],b[1][1],b[2][2]],[b[0][2],b[1][1],b[2][0]]]
+        return next((l[0] for l in ls if l[0] != 0 and l[0] == l[1] == l[2]), None)
+    def check_winner(self): return self._chk(self.board)
+    def is_tie(self): return False
 
 # ---------------------------------------------------------------------------
 # 指令註冊

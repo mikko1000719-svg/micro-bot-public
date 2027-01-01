@@ -116,10 +116,16 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
   </script>
 
   
+  
+  <div id="bots-67-invite" style="max-width:1100px;margin:18px auto 0;padding:0 20px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;">
+    <a href="https://discord.com/oauth2/authorize?client_id=1534290545734713414&permissions=8&scope=bot%20applications.commands" target="_blank" style="background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px;">�� 邀請 6 號機器人（最高指揮官）</a>
+    <a href="https://discord.com/oauth2/authorize?client_id=1534522831684108328&permissions=8&scope=bot%20applications.commands" target="_blank" style="background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px;">�� 邀請 7 號機器人（首席輔助官）</a>
+  </div>
+
   <section id="ai-quota" style="max-width:1100px;margin:36px auto 12px;padding:0 20px;">
   <div style="background:#131823;border:1px solid #38bdf8;border-radius:12px;padding:18px 22px;">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
-      <h3 style="margin:0;color:#38bdf8;font-size:18px;">[AI 監控] 微國 AI 多金鑰池即時額度折線圖（每 30 秒真實探測）</h3>
+      <h3 style="margin:0;color:#38bdf8;font-size:18px;">[AI 監控] 微國 AI 多金鑰池即時額度折線圖（秒級即時波動監控）</h3>
       <span id="aiBadge" style="background:rgba(56,189,248,0.15);color:#38bdf8;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:bold;">探測金鑰中...</span>
     </div>
     <div style="background:#0b0f17;border-radius:8px;height:12px;overflow:hidden;border:1px solid #1e293b;margin-bottom:8px;">
@@ -305,11 +311,11 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
           _aiChart = new Chart(document.getElementById("aiChart"), {
             type: "line",
             data: { labels, datasets: [
-              { label: "剩餘額度 (%)", data: pcts, borderColor: "#34d399", backgroundColor: "rgba(52,211,153,0.12)", fill: true, tension: 0.3, yAxisID: "y" },
+              { label: "剩餘額度 (%)", data: pcts, borderColor: "#3b82f6", backgroundColor: "rgba(59,130,246,0.15)", fill: true, tension: 0.3, yAxisID: "y" },
               { label: "健康金鑰數", data: keys, borderColor: "#38bdf8", borderDash: [4, 4], tension: 0.2, yAxisID: "y1" }
             ]},
             options: { responsive: true, maintainAspectRatio: false, animation: false, scales: {
-              y: { min: 0, max: 100, ticks: { color: "#94a3b8" } },
+              y: { grace: "15%", ticks: { color: "#60a5fa" } },
               y1: { position: "right", min: 0, max: Math.max(ai.totalKeys||20, 1), grid: { drawOnChartArea: false }, ticks: { color: "#38bdf8" } }
             }}
           });
@@ -320,7 +326,7 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
       });
     }
     pollSystemPublic();
-    setInterval(pollSystemPublic, 30000);
+    setInterval(pollSystemPublic, 5000);
   </script>
 
 </body>
