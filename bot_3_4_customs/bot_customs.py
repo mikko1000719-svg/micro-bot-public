@@ -332,7 +332,7 @@ class CustomsBot(discord.Client):
                 )
                 embed.set_footer(text="管理員請使用下方按鈕處理")
                 try:
-                    await ch.send(embed=embed, view=InspectView(member.id))
+                    pass # 已統一由查驗大廳通知系統發送
                 except discord.HTTPException:
                     pass
         await self.safe_dm(

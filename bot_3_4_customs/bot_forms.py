@@ -265,9 +265,11 @@ class ApplyModal(discord.ui.Modal, title="入境申請表單（送出即代表�
         user = interaction.user
         if "上傳" in self.passport.value and isinstance(interaction.channel, discord.TextChannel):
             try:
-                th = await interaction.channel.create_thread(name=f"-護照查驗-{user.display_name}", type=discord.ChannelType.private_thread)
+                th = await interaction.channel.create_thread(name=f"護照查驗-{user.display_name}", type=discord.ChannelType.private_thread)
+                await th.join()
                 await th.add_user(user)
-                await th.send(f" {user.mention} 請直接在此私人討論串**上傳您的護照圖片**（支援手機相簿或電腦拖曳），系統收到後將自動轉交海關查驗官！")
+                await th.send(f"�� {user.mention} 請在此**上傳您的護照圖片**（可直接傳圖、回覆本則訊息傳圖，或傳圖後點擊下方綠色按鈕送交審查）：", view=PassportConfirmView(user.id))
+
             except Exception:
                 pass
         nation_display = (
@@ -297,11 +299,11 @@ class ApplyModal(discord.ui.Modal, title="入境申請表單（送出即代表�
             )
             return
         app_id = db.save_application(
-            user.id, self.name.value, self.from_server.value, self.reason.value, self.agree.value, "審核中",
+            user.id, self.name.value, f"{self.from_server.value.strip()} ｜ 護照：{self.passport.value.strip()}", self.reason.value, "同意", "審核中",
             target_nation_guild_id=str(chosen_nation["guild_id"]) if chosen_nation else None,
         )
         review = gemini_review(
-            self.name.value, self.from_server.value, self.reason.value, self.agree.value
+            self.name.value, f"{self.from_server.value.strip()} ｜ 護照：{self.passport.value.strip()}", self.reason.value, "同意"
         )
         if review is not None:
             score, ai_reason = review
@@ -800,7 +802,7 @@ class PassportConfirmView(discord.ui.View):
                 )
                 emb.set_image(url=img_url)
                 await rev_ch.send(embed=emb, view=ReviewView(app_id, self.user_id) if app_id else None)
-            await interaction.followup.send("�� **已將您的完整資料與護照圖片轉交海關人員人工複審！** 請靜候通知。", ephemeral=True)
+            await interaction.followup.send(" **已將您的完整資料與護照圖片轉交海關人員人工複審！** 請靜候通知。", ephemeral=True)
 
         if isinstance(interaction.channel, discord.Thread):
             await asyncio.sleep(3)
