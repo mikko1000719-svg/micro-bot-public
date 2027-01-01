@@ -202,7 +202,7 @@ class FormsBot(discord.Client):
                 conn.commit()
             rev_ch = await self.get_review_channel(message.guild.id)
             if rev_ch:
-                emb = discord.Embed(title=f"�� 旅客補交護照圖片｜案件 #{app_id}（{app_name}）", description=f"申請人 {message.author.mention} 已上傳護照圖片供海關查驗：", color=discord.Color.blue())
+                emb = discord.Embed(title=f" 旅客補交護照圖片｜案件 #{app_id}（{app_name}）", description=f"申請人 {message.author.mention} 已上傳護照圖片供海關查驗：", color=discord.Color.blue())
                 emb.set_image(url=img_att.url)
                 await rev_ch.send(embed=emb, view=ReviewView(app_id, int(interaction.user.id)) if app_id else None)
             try:
@@ -648,19 +648,37 @@ async def run_60s_debate_and_archive(guild, channel, app_id, applicant_name, rea
         pass
 
     hist_ch = discord.utils.get(guild.text_channels, name="海關歷史館")
+    staff_r = discord.utils.get(guild.roles, name="海關人員")
     if hist_ch is None:
+        overwrites = {guild.default_role: discord.PermissionOverwrite(view_channel=False, send_messages=False)}
+        if staff_r:
+            overwrites[staff_r] = discord.PermissionOverwrite(view_channel=True, read_message_history=True)
         try:
-            hist_ch = await guild.create_text_channel("海關歷史館", category=channel.category, overwrites={guild.default_role: discord.PermissionOverwrite(view_channel=False)})
+            hist_ch = await guild.create_text_channel("海關歷史館", category=channel.category, overwrites=overwrites)
         except Exception:
             hist_ch = None
+    elif staff_r:
+        try:
+            await hist_ch.set_permissions(staff_r, view_channel=True, read_message_history=True)
+        except Exception:
+            pass
+
     if hist_ch is not None:
+        full_log = "\n".join(transcript) or "（無文字對話紀錄）"
         emb = discord.Embed(title=f"️ 海關申訴歷史歸檔｜案件 #{app_id}（{applicant_name}）",
-                            description=f"**最終裁定**：{verdict_text}\n\n** 申訴與雙機器人辯論紀錄**：\n```\n{chr(10).join(transcript)[:3200]}\n```",
+                            description=f"**最終裁定**：{verdict_text}\n**原申請理由**：{reason_text[:300]}\n\n（完整雙機器人辯論與申訴對話紀錄已附於下方檔案）",
                             color=discord.Color.gold() if "通過" in verdict_text else discord.Color.red())
-        try: await hist_ch.send(embed=emb)
-        except Exception: pass
-    try: await channel.delete(reason=f"申訴結案歸檔 ({verdict_text})")
-    except Exception: pass
+        txt_file = discord.File(io.BytesIO(full_log.encode("utf-8")), filename=f"appeal_case_{app_id}.txt")
+        try:
+            await hist_ch.send(embed=emb, file=txt_file)
+            await asyncio.sleep(2)
+        except Exception:
+            pass
+
+    try:
+        await channel.delete(reason=f"申訴結案歸檔 ({verdict_text})")
+    except Exception:
+        pass
 
 class AppealView(discord.ui.View):
     def __init__(self, app_id, user_id):
@@ -726,7 +744,7 @@ class PassportConfirmView(discord.ui.View):
         super().__init__(timeout=None)
         self.user_id = int(user_id)
 
-    @discord.ui.button(label="�� 我已傳好圖片，點此送交海關", style=discord.ButtonStyle.success, custom_id="passport_img_confirm_btn")
+    @discord.ui.button(label=" 我已傳好圖片，點此送交審查", style=discord.ButtonStyle.success, custom_id="passport_img_confirm_btn")
     async def confirm_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user.id != self.user_id:
             return await interaction.response.send_message("❌ 只有申請人本人可以點擊此按鈕。", ephemeral=True)
@@ -740,27 +758,54 @@ class PassportConfirmView(discord.ui.View):
                     break
         if not img_url:
             return await interaction.followup.send("⚠️ 還沒偵測到您上傳的圖片！請先在聊天框按左下角「+」上傳護照圖片送出後，再點一次此按鈕。", ephemeral=True)
+
         conn = db.get_conn()
         row = conn.execute("SELECT * FROM applications WHERE user_id=? ORDER BY id DESC LIMIT 1", (str(self.user_id),)).fetchone()
         app_id = row["id"] if row else 0
         app_name = row["name"] if row else interaction.user.display_name
+        app_from = (row["from_server"] if row else "未填寫").replace("護照：上傳", "").strip(" ｜")
+        app_reason = row["reason"] if row else "未填寫"
         if row:
-            old_fs = row["from_server"] or ""
-            new_fs = old_fs.replace("護照：上傳", f"護照圖片：{img_url}") if "護照：上傳" in old_fs else f"{old_fs} ｜ 護照圖片：{img_url}"
+            new_fs = f"{app_from} ｜ 護照圖片已補交"
             conn.execute("UPDATE applications SET from_server=? WHERE id=?", (new_fs, app_id))
             conn.commit()
         conn.close()
+
+        # 先由 AI 審查申請文字與護照補交狀態，有可疑才轉交海關人員
+        score, ai_reason = await asyncio.to_thread(gemini_review, app_name, f"{app_from} (已附護照圖片)", app_reason, "同意")
         rev_ch = await bot.get_review_channel(interaction.guild.id)
-        if rev_ch:
-            emb = discord.Embed(title=f"�� 旅客補交護照圖片｜案件 #{app_id}（{app_name}）", description=f"申請人 {interaction.user.mention} 已上傳護照圖片供海關查驗：", color=discord.Color.blue())
-            emb.set_image(url=img_url)
-            await rev_ch.send(embed=emb, view=ReviewView(app_id, int(interaction.user.id)) if app_id else None)
-        await interaction.followup.send("✅ **已成功擷取您的護照圖片並轉交海關查驗官！** 討論串即將封存。", ephemeral=True)
+        if score >= 80 and app_id and row:
+            handler = ApplyModal()
+            nation_name = None
+            if row["target_nation_guild_id"]:
+                nr = db.get_nation_by_guild(row["target_nation_guild_id"])
+                if nr:
+                    nation_name = nr["name"]
+            await handler.finalize_approval(interaction.user, app_id, rev_ch, score, f"AI 複審護照與資料通過（{ai_reason}）", auto=True, nation_name=nation_name, nation_guild_id=row["target_nation_guild_id"])
+            if rev_ch:
+                emb = discord.Embed(
+                    title=f"✅ AI 自動核准（附護照圖片）｜案件 #{app_id}（{app_name}）",
+                    description=f"・**申請人**：{interaction.user.mention}\n・**原屬國與連結**：{app_from}\n・**入境理由**：{app_reason}\n・**AI 審查評語**：{ai_reason}（{score}分）",
+                    color=discord.Color.green()
+                )
+                emb.set_image(url=img_url)
+                await rev_ch.send(embed=emb)
+            await interaction.followup.send("✅ **AI 審查護照與資料已自動通過！** 許可證已私訊給您，請前往母伺服器 `#查驗大廳` 報到。", ephemeral=True)
+        else:
+            if rev_ch:
+                emb = discord.Embed(
+                    title=f"⚠️ 需海關人工複審（附護照圖片）｜案件 #{app_id}（{app_name}）",
+                    description=f"・**申請人**：{interaction.user.mention}\n・**原屬國與連結**：{app_from}\n・**入境理由**：{app_reason}\n・**AI 懷疑/轉交原因**：{ai_reason}（{score}分）",
+                    color=discord.Color.orange()
+                )
+                emb.set_image(url=img_url)
+                await rev_ch.send(embed=emb, view=ReviewView(app_id, self.user_id) if app_id else None)
+            await interaction.followup.send("�� **已將您的完整資料與護照圖片轉交海關人員人工複審！** 請靜候通知。", ephemeral=True)
+
         if isinstance(interaction.channel, discord.Thread):
             await asyncio.sleep(3)
             try: await interaction.channel.edit(archived=True, locked=True)
             except Exception: pass
-
 
 class ApplyPanel(discord.ui.View):
     """釘選面板上的「填寫入境申請」按鈕(持久化 View)"""
@@ -901,7 +946,7 @@ async def 補交護照(interaction: discord.Interaction, 圖片: discord.Attachm
     conn.close()
     rev_ch = await bot.get_review_channel(interaction.guild.id)
     if rev_ch:
-        emb = discord.Embed(title=f"�� 旅客補交護照圖片｜案件 #{app_id}（{app_name}）", description=f"申請人 {interaction.user.mention} 已透過指令上傳護照圖片：", color=discord.Color.blue())
+        emb = discord.Embed(title=f" 旅客補交護照圖片｜案件 #{app_id}（{app_name}）", description=f"申請人 {interaction.user.mention} 已透過指令上傳護照圖片：", color=discord.Color.blue())
         emb.set_image(url=圖片.url)
         await rev_ch.send(embed=emb, view=ReviewView(app_id, int(interaction.user.id)) if app_id else None)
     await interaction.followup.send("✅ **已收到您的護照圖片並轉交海關查驗官！**", ephemeral=True)

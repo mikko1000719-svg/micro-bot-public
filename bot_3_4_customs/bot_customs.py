@@ -498,11 +498,11 @@ class CustomsBot(discord.Client):
                         from_txt = a_row["from_server"] if a_row else "未填寫"
                         reason_txt = a_row["reason"] if a_row else "通過審核"
                         v_emb = discord.Embed(
-                            title="�� 母伺服器查驗大廳｜新入境旅客自動查驗證明",
+                            title=" 母伺服器查驗大廳｜新入境旅客自動查驗證明",
                             description=f"請現場海關人員核對剛通過審核之旅客證件：\n・**旅客帳號**：<@{uid_int}> (`{uid_int}`)\n・**許可證編號**：`{serial_txt}`\n・**原屬國連結與護照**：{from_txt}\n・**入境事由**：{reason_txt}",
                             color=discord.Color.green()
                         )
-                        try: await hall.send(content=f"�� <@{uid_int}> 請出示證件配合現場海關人員查驗！", embed=v_emb, view=InspectView(uid_int))
+                        try: await hall.send(content=f" <@{uid_int}> 請出示證件配合現場海關人員查驗！", embed=v_emb, view=InspectView(uid_int))
                         except Exception: pass
                 continue
             guild = self.get_guild(int(row["guild_id"]))
@@ -1153,7 +1153,7 @@ async def 建設母伺服器接收區(interaction: discord.Interaction, require_
     lobby = discord.utils.get(guild.text_channels, name="入境大廳")
     if lobby is None:
         lobby = await guild.create_text_channel("入境大廳", category=cat, overwrites={me: discord.PermissionOverwrite(view_channel=True, send_messages=True), everyone: discord.PermissionOverwrite(view_channel=True, send_messages=True), role_staff: discord.PermissionOverwrite(view_channel=True, send_messages=True)}, reason="建立入境大廳認證區")
-        await lobby.send("�� **歡迎來到入境大廳！** 已認證入境的旅客請在此上傳入境認證證據，或等待海關機器人自動核發電子入境憑證。")
+        await lobby.send(" **歡迎來到入境大廳！** 已認證入境的旅客請在此上傳入境認證證據，或等待海關機器人自動核發電子入境憑證。")
     db.set_setting(customs_id, "main_lobby_channel", lobby.id)
     embed = discord.Embed(title="🛠️ 母伺服器接收區建設完成", color=discord.Color.green())
     embed.add_field(
@@ -1441,7 +1441,7 @@ async def 黑名單(
             return
         db.blacklist_add_scoped(user.id, reason, guild_id=target_scope)
         await interaction.response.send_message(
-            f"�� 已將 {user.mention} 加入**{scope_label}**。此操作不會自動踢出對方；若要立即踢出請使用 /攔截 或 /踢出同步。"
+            f" 已將 {user.mention} 加入**{scope_label}**。此操作不會自動踢出對方；若要立即踢出請使用 /攔截 或 /踢出同步。"
         )
     elif action.value == "remove":
         if user is None:
@@ -1454,7 +1454,7 @@ async def 黑名單(
     else:
         rows = db.blacklist_all()
         if not rows:
-            return await interaction.response.send_message("�� 全域與本國黑名單目前皆為空的。")
+            return await interaction.response.send_message(" 全域與本國黑名單目前皆為空的。")
         chunks, cur, clen = [], [], 0
         for idx, r in enumerate(rows, 1):
             gt = "全域" if ("guild_id" not in r.keys() or r["guild_id"] in (None, "GLOBAL")) else f"分國:{r['guild_id']}"
@@ -1464,9 +1464,9 @@ async def 黑名單(
             else:
                 cur.append(line); clen += len(line) + 1
         if cur: chunks.append("\n".join(cur))
-        await interaction.response.send_message(embed=discord.Embed(title=f"�� 海關黑名單（共 {len(rows)} 人｜第 1/{len(chunks)} 頁）", description=chunks[0], color=discord.Color.dark_red()))
+        await interaction.response.send_message(embed=discord.Embed(title=f" 海關黑名單（共 {len(rows)} 人｜第 1/{len(chunks)} 頁）", description=chunks[0], color=discord.Color.dark_red()))
         for pi, ch in enumerate(chunks[1:], 2):
-            await interaction.followup.send(embed=discord.Embed(title=f"�� 海關黑名單（第 {pi}/{len(chunks)} 頁）", description=ch, color=discord.Color.dark_red()))
+            await interaction.followup.send(embed=discord.Embed(title=f" 海關黑名單（第 {pi}/{len(chunks)} 頁）", description=ch, color=discord.Color.dark_red()))
 
 
 @bot.tree.command(name="踢出同步", description="依黑名單與已撤銷許可證名單執行本伺服器踢出同步")
