@@ -40,13 +40,19 @@ def load_api_keys():
     raw = os.getenv("GEMINI_KEYS", "")
     keys += [k.strip().strip(chr(34)).strip(chr(39)) for k in raw.split(",") if k.strip()]
     for i in range(2, 12):
-        k = os.getenv(f"GEMINI_API_KEY{i}", "").strip().strip(chr(34)).strip(chr(39))
-        if k:
-            keys.append(k)
+        raw = os.getenv(f"GEMINI_API_KEY{i}", "")
+        keys.extend(
+            k.strip().strip(chr(34)).strip(chr(39))
+            for k in raw.split(",")
+            if k.strip()
+        )
     if not keys:
-        k = os.getenv("GEMINI_API_KEY", "").strip().strip(chr(34)).strip(chr(39))
-        if k:
-            keys.append(k)
+        raw = os.getenv("GEMINI_API_KEY", "")
+        keys.extend(
+            k.strip().strip(chr(34)).strip(chr(39))
+            for k in raw.split(",")
+            if k.strip()
+        )
     seen, out = set(), []
     for k in keys:
         if k not in seen:

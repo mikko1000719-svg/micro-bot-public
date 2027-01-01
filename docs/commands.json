@@ -469,7 +469,7 @@
     "bot": "微國機器人",
     "cat": "音樂串流",
     "name": "/play",
-    "desc": "搜尋並播放 SoundCloud 音樂",
+    "desc": "播放高音質音樂（支援 SoundCloud 歌名搜尋或音訊網址，免用 YouTube）",
     "params": [
       "query"
     ]
@@ -477,50 +477,15 @@
   {
     "bot": "微國機器人",
     "cat": "音樂串流",
-    "name": "/pause",
-    "desc": "暫停目前播放的音樂",
-    "params": []
-  },
-  {
-    "bot": "微國機器人",
-    "cat": "音樂串流",
-    "name": "/resume",
-    "desc": "繼續播放已暫停的音樂",
-    "params": []
-  },
-  {
-    "bot": "微國機器人",
-    "cat": "音樂串流",
     "name": "/skip",
-    "desc": "跳過目前歌曲並播放下一首",
+    "desc": "跳過目前播放的歌曲",
     "params": []
   },
   {
     "bot": "微國機器人",
     "cat": "音樂串流",
-    "name": "/queue",
-    "desc": "查看目前的待播音樂清單",
-    "params": []
-  },
-  {
-    "bot": "微國機器人",
-    "cat": "音樂串流",
-    "name": "/leave",
-    "desc": "清空佇列並讓機器人離開語音頻道",
-    "params": []
-  },
-  {
-    "bot": "微國機器人",
-    "cat": "人工智慧功能",
-    "name": "/voice_start",
-    "desc": "同意後啟動最多 10 分鐘的語音 AI 對話",
-    "params": []
-  },
-  {
-    "bot": "微國機器人",
-    "cat": "人工智慧功能",
-    "name": "/voice_stop",
-    "desc": "結束目前伺服器的語音 AI 對話",
+    "name": "/stop",
+    "desc": "停止播放並離開語音頻道",
     "params": []
   },
   {

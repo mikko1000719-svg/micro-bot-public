@@ -22,9 +22,8 @@ def load_keys(env_name, legacy_prefix=None):
     keys = [_clean(k) for k in os.getenv(env_name, "").split(",") if _clean(k)]
     if legacy_prefix:
         for i in range(2, 12):
-            k = _clean(os.getenv(f"{legacy_prefix}{i}", ""))
-            if k:
-                keys.append(k)
+            raw = os.getenv(f"{legacy_prefix}{i}", "")
+            keys.extend(_clean(k) for k in raw.split(",") if _clean(k))
     seen, out = set(), []
     for k in keys:
         if k not in seen:
