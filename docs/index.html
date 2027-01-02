@@ -233,6 +233,14 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
 
   <script>
     window._newsAll = []; window._newsCur = []; window._newsPage = 1; const PER_PAGE = 6;
+    function newsCoverUrl(news){
+      const escapeSvg = value => String(value || "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&apos;"}[ch]));
+      const title = escapeSvg(news.title || "微國中央公報").slice(0, 42);
+      const tag = escapeSvg(news.tag || "系統公告").slice(0, 24);
+      const docNo = escapeSvg(news.docNo || "").slice(0, 32);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="340" viewBox="0 0 800 340"><rect width="800" height="340" fill="#111827"/><rect x="30" y="30" width="740" height="280" rx="14" fill="none" stroke="#f59e0b" stroke-width="2"/><text x="400" y="110" text-anchor="middle" fill="#f59e0b" font-family="sans-serif" font-size="24" font-weight="bold">WEIGUO OFFICIAL BULLETIN</text><text x="400" y="185" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="28" font-weight="bold">${title}</text><text x="400" y="240" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="18">${tag} ${docNo}</text></svg>`;
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg).replace(/'/g, "%27")}`;
+    }
     function setNewsTab(tag, btn){
       document.querySelectorAll('.ntab').forEach(b=>{b.style.background='#1e293b';b.style.color='#fff';b.style.border='1px solid #334155';});
       if(btn){btn.style.background='#f59e0b';btn.style.color='#000';btn.style.border='none';}
@@ -247,7 +255,8 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
       document.getElementById("newsGrid").innerHTML = slice.length ? slice.map(n=>{
         const idx = window._newsAll.indexOf(n);
         const imageUrl = typeof n.img === "string" ? n.img.trim() : "";
-        const imageMarkup = imageUrl ? `<img src="${imageUrl}" onerror="this.remove()" style="width:100%;height:170px;object-fit:cover;">` : "";
+        const coverUrl = newsCoverUrl(n);
+        const imageMarkup = `<img src="${imageUrl || coverUrl}" onerror="this.onerror=null;this.src='${coverUrl}'" style="width:100%;height:170px;object-fit:cover;">`;
         return `<div onclick="openNews(${idx})" style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;cursor:pointer;" onmouseover="this.style.borderColor='#f59e0b'" onmouseout="this.style.borderColor='#1e293b'">
           ${imageMarkup}
           <div style="padding:16px;">
@@ -278,9 +287,10 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
     function openNews(idx){
       const n = window._newsAll[idx]; if(!n) return;
       const imageUrl = typeof n.img === "string" ? n.img.trim() : "";
-      nmImg.onerror = () => { nmImg.style.display = "none"; };
-      nmImg.style.display = imageUrl ? "block" : "none";
-      if(imageUrl) nmImg.src = imageUrl; else nmImg.removeAttribute("src");
+      const coverUrl = newsCoverUrl(n);
+      nmImg.onerror = () => { nmImg.onerror = null; nmImg.src = coverUrl; };
+      nmImg.style.display = "block";
+      nmImg.src = imageUrl || coverUrl;
       nmTag.textContent = n.tag; nmDoc.textContent = n.docNo;
       nmTitle.textContent = n.title; nmDept.textContent = n.dept;
       nmAuthor.textContent = n.author; nmTs.textContent = n.ts;
