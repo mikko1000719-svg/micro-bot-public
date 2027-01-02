@@ -246,8 +246,10 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
       const slice = window._newsCur.slice((window._newsPage-1)*PER_PAGE, window._newsPage*PER_PAGE);
       document.getElementById("newsGrid").innerHTML = slice.length ? slice.map(n=>{
         const idx = window._newsAll.indexOf(n);
+        const imageUrl = typeof n.img === "string" ? n.img.trim() : "";
+        const imageMarkup = imageUrl ? `<img src="${imageUrl}" onerror="this.remove()" style="width:100%;height:170px;object-fit:cover;">` : "";
         return `<div onclick="openNews(${idx})" style="background:#131823;border:1px solid #1e293b;border-radius:12px;overflow:hidden;cursor:pointer;" onmouseover="this.style.borderColor='#f59e0b'" onmouseout="this.style.borderColor='#1e293b'">
-          <img src="${n.img}" style="width:100%;height:170px;object-fit:cover;">
+          ${imageMarkup}
           <div style="padding:16px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="background:rgba(245,158,11,0.15);color:#f59e0b;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:bold;">${n.tag}</span>
@@ -275,12 +277,15 @@ function sendAp(){if(!apR.value.trim())return alert('請填寫內容');fetch('/a
     }
     function openNews(idx){
       const n = window._newsAll[idx]; if(!n) return;
-      nmImg.src = n.img || ""; nmImg.style.display = n.img ? "block" : "none";
+      const imageUrl = typeof n.img === "string" ? n.img.trim() : "";
+      nmImg.onerror = () => { nmImg.style.display = "none"; };
+      nmImg.style.display = imageUrl ? "block" : "none";
+      if(imageUrl) nmImg.src = imageUrl; else nmImg.removeAttribute("src");
       nmTag.textContent = n.tag; nmDoc.textContent = n.docNo;
       nmTitle.textContent = n.title; nmDept.textContent = n.dept;
       nmAuthor.textContent = n.author; nmTs.textContent = n.ts;
-      const ms = n.media || [];
-      nmMedia.innerHTML = ms.map(u => u.match(/\.(mp4|mov|webm)$/i) ? `<video src="${u}" controls style="width:100%;border-radius:8px;border:1px solid #1e293b;"></video>` : `<img src="${u}" style="width:100%;border-radius:8px;border:1px solid #1e293b;">`).join("");
+      const ms = Array.isArray(n.media) ? n.media.filter(u => typeof u === "string" && u.trim()) : [];
+      nmMedia.innerHTML = ms.map(u => u.match(/\.(mp4|mov|webm)(\?.*)?$/i) ? `<video src="${u}" controls onerror="this.remove()" style="width:100%;border-radius:8px;border:1px solid #1e293b;"></video>` : `<img src="${u}" onerror="this.remove()" style="width:100%;border-radius:8px;border:1px solid #1e293b;">`).join("");
       nmBody.textContent = n.body || n.summary;
       newsModal.style.display = "block";
     }
