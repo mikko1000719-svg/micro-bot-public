@@ -203,6 +203,7 @@ class VoiceSession:
         self.gemini_tokens_used = None
         self.loop = asyncio.get_running_loop()
         self.voice_client = None
+        self.music_cog = None
         self.active = False
         self.processing = False
         self.speaking = False
@@ -413,9 +414,10 @@ class VoiceSession:
 
     async def stop(self, reason=None):
         async with self.stop_lock:
-            if not self.active and not self.voice_client:
+            if not self.active and not self.voice_client and not self.music_cog:
                 return
             self.active = False
+            self.cog.sessions.pop(self.guild.id, None)
             self.audio_buffer.clear()
             await self._update_status(reason or "語音對話已結束。")
             if reason:
@@ -440,7 +442,12 @@ class VoiceSession:
             ]
             if tasks:
                 await asyncio.gather(*tasks, return_exceptions=True)
-            self.cog.sessions.pop(self.guild.id, None)
+            if self.music_cog:
+                try:
+                    await self.music_cog.resume_after_ai(self.guild.id)
+                except Exception:
+                    logger.exception("Failed to restore music after AI voice: guild_id=%s", self.guild.id)
+                self.music_cog = None
 
 
 class VoiceConsentView(discord.ui.View):
@@ -509,9 +516,12 @@ class CustomVoice(commands.Cog):
         clients = self._gemini_clients()
         if not clients:
             raise RuntimeError("伺服器尚未設定 Gemini API（VOICE_GEMINI_KEYS）。")
+        music_cog = self.bot.get_cog("Music")
+        music_suspended = await music_cog.suspend_for_ai(guild.id) if music_cog else False
         session = VoiceSession(
             self, guild, channel, initiator, text_channel, clients, status_message
         )
+        session.music_cog = music_cog if music_suspended else None
         self.sessions[guild.id] = session
         try:
             await session.start()
